@@ -1,0 +1,29 @@
+# SQLite database + WAL mode side files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Compiled binaries
+/backend/backend
+*.exe
+*.test
+*.out
+/bin/
+/tmp/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Test coverage
+coverage.out
+*.coverprofile
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
