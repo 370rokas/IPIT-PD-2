@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"pd2/backend/data"
 
+	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -12,6 +13,36 @@ import (
 type authRequest struct {
 	Username string `json:"username" binding:"required,min=3,max=32"`
 	Password string `json:"password" binding:"required,min=8,max=72"`
+}
+
+var ErrFailToGetSession = errors.New("fail to get session")
+
+func getSession(c *gin.Context) (data.User, error) {
+	session := sessions.Default(c)
+
+	id := session.Get("id")
+	name := session.Get("name")
+	role := session.Get("role")
+
+	if id == nil || name == nil || role == nil {
+		return data.User{}, ErrFailToGetSession
+	}
+
+	return data.User{}, nil
+}
+
+func clearSession(c *gin.Context) {
+	session := sessions.Default(c)
+	session.Clear()
+	session.Save()
+}
+
+func setSession(c *gin.Context, u *data.User) {
+	session := sessions.Default(c)
+	session.Set("id", u.ID)
+	session.Set("name", u.Name)
+	session.Set("role", u.Role)
+	session.Save()
 }
 
 func (h *Handler) Register(c *gin.Context) {
@@ -55,6 +86,8 @@ func (h *Handler) Register(c *gin.Context) {
 		return
 	}
 
+	setSession(c, &user)
+
 	c.JSON(http.StatusCreated, gin.H{"success": true, "user": user})
 }
 
@@ -81,5 +114,12 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
+	setSession(c, &user)
+
 	c.JSON(http.StatusOK, gin.H{"success": true, "user": user})
+}
+
+func (h *Handler) Logout(c *gin.Context) {
+	clearSession(c)
+	c.JSON(http.StatusOK, gin.H{"success": true})
 }

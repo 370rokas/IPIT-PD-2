@@ -1,6 +1,8 @@
 package api
 
-import "pd2/backend/data"
+import (
+	"pd2/backend/data"
+)
 
 type Handler struct {
 	db *data.DB

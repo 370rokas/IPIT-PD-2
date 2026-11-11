@@ -17,7 +17,7 @@ var schemaSQL string
 
 // Atidaro SQLite duombazės failą
 func Open(path string) (*DB, error) {
-	db, err := sql.Open("sqlite3", "?_journal_mode=WAL&_busy_timeout=5000&_foreign_keys=on")
+	db, err := sql.Open("sqlite3", "database?_journal_mode=WAL&_busy_timeout=5000&_foreign_keys=on")
 
 	if err != nil {
 		return nil, err
