@@ -9,7 +9,6 @@ RUN CGO_ENABLED=1 go build -ldflags '-s -w -extldflags "-static"' -o /app .
 
 FROM alpine:3.22
 COPY --from=build /app /usr/local/bin/app
-# data.Open writes the "database" file to the working dir, which is a volume
 WORKDIR /data
 ENV GIN_MODE=release
 EXPOSE 8080

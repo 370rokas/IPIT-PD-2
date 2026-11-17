@@ -41,5 +41,9 @@ func main() {
 	router.POST("/auth/login", h.Login)
 	router.POST("/auth/logout", h.Logout)
 
+	router.POST("/game", h.StartGame)
+	router.POST("/game/guess", h.SubmitGuess)
+	router.GET("/leaderboard", h.Leaderboard)
+
 	log.Fatal(router.Run(":8080"))
 }
