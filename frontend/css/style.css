@@ -1,92 +1,114 @@
+/*  visam puslapiui naudojamos spalvos ir sriftuks */
 :root {
-  --bg: #030504;
+  --bg: #000;
   --panel: #070b09;
   --line: #123524;
   --green: #2bff88;
-  --green-dim: #1a9e55;
+  --green-dim: #78a98d;
   --red: #ff2a44;
   --text: #b9ccc2;
   --muted: #5d7a6b;
-
-  --mono: Consolas, "Courier New", ui-monospace, monospace;
+  --mono: Consolas, "Courier New", monospace;
 }
 
 * {
   box-sizing: border-box;
 }
 
+/*Pagrindinis puslapio isdestymas*/
 body {
-  margin: 0;
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: var(--mono);
-  line-height: 1.5;
+  min-height: 100vh;
+  margin: 0;
   color: var(--text);
   background: radial-gradient(ellipse at top, #0b1d14 0%, var(--bg) 65%) fixed;
+  font-family: var(--mono);
+  line-height: 1.5;
 }
 
+/*subtilus retro efektas */
 body::before {
-  content: "";
   position: fixed;
+  z-index: 100;
   inset: 0;
   background: repeating-linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0.28) 0 1px,
     transparent 1px 3px
   );
+  content: "";
   pointer-events: none;
-  z-index: 100;
 }
 
+/* antraštėje*/
 header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   padding: 14px 32px;
-  background: rgba(3, 5, 4, 0.9);
+  background: rgba(0, 0, 0, 0.9);
   border-bottom: 1px solid var(--line);
 }
 
+/*Logo*/
 .logo {
-  font-weight: 700;
+  color: var(--green);
   font-size: 22px;
+  font-weight: 700;
   letter-spacing: 0.1em;
+}
+
+.logo img {
+  display: block;
+  width: 300px;
+  height: 100px;
+}
+
+/*navigacijos nuorodos vienodas stilius */
+nav a {
+  margin-left: 22px;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+/* # uzdejus ant navigacijos efektas */
+nav a:hover {
   color: var(--green);
 }
 
-.logo::before {
+a:not(.button):hover::before,
+a:not(.button):focus-visible::before {
   content: "> ";
-  color: var(--red);
 }
 
-nav a {
-  font-size: 14px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  text-decoration: none;
-  margin-left: 22px;
+a:not(.button):hover::after,
+a:not(.button):focus-visible::after {
+  content: " <";
 }
 
-nav a:hover {
+a:not(.button)::before,
+a:not(.button)::after {
   color: var(--green);
 }
 
 main {
   flex: 1;
-  text-align: center;
   padding: 80px 20px;
+  text-align: center;
 }
 
 h1 {
-  font-size: 56px;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   margin: 0 0 16px;
   color: #fff;
+  font-size: 56px;
+  letter-spacing: 0.08em;
+  line-height: 1;
   text-shadow: 3px 0 var(--red), -3px 0 var(--green);
+  text-transform: uppercase;
 }
 
 main > p {
@@ -95,30 +117,31 @@ main > p {
 }
 
 main > p::before {
+  color: var(--green);
   content: "> ";
-  color: var(--green-dim);
 }
 
+/* Mygtuko3D  */
 .button {
   display: inline-block;
   margin-top: 28px;
   padding: 12px 40px;
-  font-family: var(--mono);
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--green);
-  background: transparent;
   border: 1px solid var(--green);
+  background: transparent;
   box-shadow: 5px 5px 0 var(--red);
+  color: var(--green);
   cursor: pointer;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-decoration: none;
+  text-transform: uppercase;
 }
 
 .button:hover {
-  color: var(--bg);
   background: var(--green);
+  color: var(--bg);
 }
 
 .button:active {
@@ -127,10 +150,11 @@ main > p::before {
 }
 
 .button:disabled {
-  opacity: 0.5;
   cursor: wait;
+  opacity: 0.5;
 }
 
+/* Klaviatos sinaniganai */
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--green);
@@ -138,59 +162,65 @@ button:focus-visible {
 }
 
 footer {
-  text-align: center;
   padding: 16px;
-  background: rgba(3, 5, 4, 0.9);
   border-top: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.9);
   color: var(--muted);
   font-size: 12px;
+  text-align: center;
 }
 
 footer p {
   margin: 0;
 }
 
+/* prisijungimo ir registracijos formai suteikiamas tamsus skydelio stilius. */
 .login-form {
   max-width: 400px;
   margin: 32px auto 0;
   padding: 28px;
-  text-align: left;
-  background: var(--panel);
   border: 1px solid var(--line);
   border-left: 3px solid var(--red);
+  background: var(--panel);
+  text-align: left;
 }
 
+/* formu etiketes rodomos kaip zalios terminalo komandos */
 .login-form label {
   display: block;
   margin-bottom: 6px;
+  color: var(--green-dim);
   font-size: 13px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--green-dim);
 }
 
+/* prie formos etikeciu pridedamas raudonas terminalo simbolis */
 .login-form label::before {
-  content: "> ";
   color: var(--red);
+  content: "> ";
 }
 
+/* ivesties laukams */
 .login-form input {
   width: 100%;
   margin-bottom: 20px;
   padding: 11px 12px;
-  font-family: var(--mono);
-  font-size: 15px;
-  color: var(--green);
-  caret-color: var(--green);
-  background: rgba(0, 0, 0, 0.6);
   border: 1px solid var(--line);
   border-radius: 0;
+  background: rgba(0, 0, 0, 0.6);
+  caret-color: var(--green);
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 15px;
 }
 
+/* focus = zalias*/
 .login-form input:focus {
-  outline: none;
   border-color: var(--green);
+  outline: none;
 }
+
 
 .login-form input:-webkit-autofill {
   -webkit-text-fill-color: var(--green);
@@ -206,9 +236,9 @@ footer p {
 .form-message {
   min-height: 1.4em;
   margin: 16px 0 0;
+  color: var(--red);
   font-size: 13px;
   text-align: center;
-  color: var(--red);
 }
 
 .form-message.ok {
@@ -217,29 +247,34 @@ footer p {
 
 .form-switch {
   margin: 20px 0 0;
+  color: var(--muted);
   font-size: 13px;
   text-align: center;
-  color: var(--muted);
 }
 
 .link {
   padding: 0;
-  font: inherit;
-  color: var(--green);
-  background: none;
   border: 0;
-  text-decoration: underline;
+  background: none;
+  color: var(--green);
   cursor: pointer;
-}
-
-.link a {
-  color: inherit;
+  font: inherit;
+  text-decoration: underline;
 }
 
 .link:hover {
   color: var(--red);
 }
 
+/* ant registracijos nuorodos ir prisijungimo butu raudoni */
+.link:hover::before,
+.link:hover::after,
+.link:focus-visible::before,
+.link:focus-visible::after {
+  color: var(--red);
+}
+
+/* mazu ekranu dalykai */
 @media (max-width: 600px) {
   header {
     padding: 12px 16px;
