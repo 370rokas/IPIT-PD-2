@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net/http"
 	"os"
 	"pd2/backend/api"
 	"pd2/backend/data"
@@ -19,10 +20,17 @@ func main() {
 	defer db.Close()
 
 	cookieSignKey, ok := os.LookupEnv("COOKIE_SECRET_KEY")
-	if ok == false {
+	if !ok {
 		log.Fatal("Coult not read COOKIE_SECRET_KEY env var.")
 	}
+
 	cookieStore := cookie.NewStore([]byte(cookieSignKey))
+	cookieStore.Options(sessions.Options{
+		Path:     "/",
+		MaxAge:   86400 * 7, // Sesijos galioja 7 dienas
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
 
 	h := api.New(db)
 
@@ -31,7 +39,7 @@ func main() {
 
 	router.POST("/auth/register", h.Register)
 	router.POST("/auth/login", h.Login)
-	router.GET("/auth/logout", h.Logout)
+	router.POST("/auth/logout", h.Logout)
 
 	log.Fatal(router.Run(":8080"))
 }

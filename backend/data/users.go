@@ -13,9 +13,13 @@ import (
 const sqliteTimeSyntax = "2006-01-02 15:04:05"
 
 type User struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"username"`
-	Role      string    `json:"role"`
+	ID   int64  `json:"id"`
+	Name string `json:"username"`
+	Role string `json:"role"`
+}
+
+type FullUser struct {
+	User
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -27,19 +31,10 @@ func parseSQLTimestamp(s string) (time.Time, error) {
 	return time.ParseInLocation(sqliteTimeSyntax, s, time.UTC)
 }
 
-// Ar username'as uzimtas?
-func (db *DB) IsUsernameTaken(ctx context.Context, username string) (bool, error) {
-	var taken bool
-	err := db.db.QueryRowContext(ctx,
-		"SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", username,
-	).Scan(&taken)
-	return taken, err
-}
-
 // Sukurti nauja user'i
-func (db *DB) CreateUser(ctx context.Context, username string, passwordHash string) (User, error) {
+func (db *DB) CreateUser(ctx context.Context, username string, passwordHash string) (FullUser, error) {
 	var (
-		u       User
+		u       FullUser
 		created string
 	)
 
@@ -50,23 +45,23 @@ func (db *DB) CreateUser(ctx context.Context, username string, passwordHash stri
 
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-			return User{}, ErrUsernameTaken
+			return FullUser{}, ErrUsernameTaken
 		}
-		return User{}, err
+		return FullUser{}, err
 	}
 
 	// Atskirai suparsinam timestampa
 	if u.CreatedAt, err = parseSQLTimestamp(created); err != nil {
-		return User{}, err
+		return FullUser{}, err
 	}
 
 	return u, nil
 }
 
 // Pacheckina ar teinsingas passwordas
-func (db *DB) CheckPassword(ctx context.Context, username string, password string) (User, error) {
+func (db *DB) CheckPassword(ctx context.Context, username string, password string) (FullUser, error) {
 	var (
-		u       User
+		u       FullUser
 		pwHash  string
 		created string
 	)
@@ -77,18 +72,18 @@ func (db *DB) CheckPassword(ctx context.Context, username string, password strin
 	).Scan(&pwHash, &u.ID, &u.Name, &created, &u.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return User{}, ErrInvalidLogin
+		return FullUser{}, ErrInvalidLogin
 	}
 	if err != nil {
-		return User{}, err
+		return FullUser{}, err
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(pwHash), []byte(password)); err != nil {
-		return User{}, ErrInvalidLogin
+		return FullUser{}, ErrInvalidLogin
 	}
 
 	if u.CreatedAt, err = parseSQLTimestamp(created); err != nil {
-		return User{}, err
+		return FullUser{}, err
 	}
 
 	return u, nil

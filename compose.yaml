@@ -1,0 +1,24 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      COOKIE_SECRET_KEY: ${COOKIE_SECRET_KEY:?set COOKIE_SECRET_KEY in .env}
+    volumes:
+      - db:/data
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend:/srv:ro
+      - caddy_data:/data
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db:
+  caddy_data:

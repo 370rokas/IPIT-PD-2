@@ -1,0 +1,11 @@
+:80 {
+	# /api/auth/login -> backend:8080/auth/login
+	handle_path /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+		file_server
+	}
+}

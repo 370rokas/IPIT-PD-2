@@ -17,18 +17,18 @@ type authRequest struct {
 
 var ErrFailToGetSession = errors.New("fail to get session")
 
-func getSession(c *gin.Context) (data.User, error) {
+func GetSession(c *gin.Context) (data.User, error) {
 	session := sessions.Default(c)
 
-	id := session.Get("id")
-	name := session.Get("name")
-	role := session.Get("role")
+	id, ok1 := session.Get("id").(int64)
+	name, ok2 := session.Get("name").(string)
+	role, ok3 := session.Get("role").(string)
 
-	if id == nil || name == nil || role == nil {
+	if !ok1 || !ok2 || !ok3 {
 		return data.User{}, ErrFailToGetSession
 	}
 
-	return data.User{}, nil
+	return data.User{ID: id, Name: name, Role: role}, nil
 }
 
 func clearSession(c *gin.Context) {
@@ -54,20 +54,6 @@ func (h *Handler) Register(c *gin.Context) {
 
 	ctx := c.Request.Context()
 
-	taken, err := h.db.IsUsernameTaken(ctx, req.Username)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"success": false,
-			"message": "Internal error"})
-		return
-	}
-	if taken {
-		c.JSON(http.StatusConflict, gin.H{
-			"success": false,
-			"message": "Account with this username already exists"})
-		return
-	}
-
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -86,7 +72,7 @@ func (h *Handler) Register(c *gin.Context) {
 		return
 	}
 
-	setSession(c, &user)
+	setSession(c, &user.User)
 
 	c.JSON(http.StatusCreated, gin.H{"success": true, "user": user})
 }
@@ -114,7 +100,7 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
-	setSession(c, &user)
+	setSession(c, &user.User)
 
 	c.JSON(http.StatusOK, gin.H{"success": true, "user": user})
 }
