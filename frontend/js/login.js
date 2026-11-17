@@ -14,6 +14,11 @@ form.addEventListener("submit", async (e) => {
   });
   const data = await res.json();
 
-  message.className = data.success ? "form-message ok" : "form-message";
-  message.textContent = data.success ? "Sėkmingai" : data.message;
+  if (data.success) {
+    location.href = "game.html";
+    return;
+  }
+
+  message.className = "form-message";
+  message.textContent = data.message;
 });
