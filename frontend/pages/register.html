@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registracija - Žodle</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header>
+    <span class="logo">LOGO</span>
+    <nav>
+      <a href="../index.html">Home</a>
+      <a href="login.html">Log in</a>
+      <a href="credits.html">Credits</a>
+      <a href="leaderboard.html">Leaderboard</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Registracija</h1>
+    <p>Susikurk paskyrą.</p>
+
+    <form id="auth-form" class="login-form" data-action="register">
+      <label for="username">Vartotojo vardas</label>
+      <input type="text" id="username" name="username"
+             autocomplete="username" minlength="3" maxlength="32" required>
+
+      <label for="password">Slaptažodis</label>
+      <input type="password" id="password" name="password"
+             autocomplete="new-password" minlength="8" maxlength="72" required>
+
+      <button type="submit" class="button">Registruotis</button>
+
+      <p class="form-message" id="form-message" role="alert"></p>
+
+      <p class="form-switch"> Jau turi paskyrą?
+        <a class="link" href="login.html">Prisijungti</a>
+      </p>
+    </form>
+  </main>
+
+  <footer>
+    <p>Vilniaus universitetas, 2026</p>
+  </footer>
+
+  <script src="../js/login.js"></script>
+</body>
+</html>
