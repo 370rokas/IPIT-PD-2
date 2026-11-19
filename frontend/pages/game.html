@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Žaidimas - Žodle</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/game.css">
+</head>
+<body>
+  <header>
+    <span class="logo">
+      <img src="../images/Logo.png" alt="Logo">
+    </span>
+    <nav>
+      <a href="../index.html">Home</a>
+      <a href="login.html">Log in</a>
+      <a href="credits.html">Credits</a>
+      <a href="leaderboard.html">Leaderboard</a>
+    </nav>
+  </header>
+
+  <main class="game">
+    <h1>Žodle</h1>
+    <p id="intro">Kraunama...</p>
+
+    <div id="board" class="board" aria-label="Žaidimo lenta"></div>
+
+    <p class="form-message" id="status" role="status" aria-live="polite"></p>
+    <button type="button" class="button" id="new-game" hidden>Naujas žodis</button>
+
+    <div id="keyboard" class="keyboard" aria-label="Klaviatūra"></div>
+
+    <p class="form-switch">
+      <button type="button" class="link" id="logout">Atsijungti</button>
+    </p>
+  </main>
+
+  <footer>
+    <p>Vilniaus universitetas, 2026</p>
+  </footer>
+
+  <script src="../js/game.js"></script>
+</body>
+</html>

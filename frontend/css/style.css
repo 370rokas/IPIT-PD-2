@@ -9,6 +9,7 @@
   --text: #b9ccc2;
   --muted: #5d7a6b;
   --mono: Consolas, "Courier New", monospace;
+  --yellow: #ffd23f;
 }
 
 * {
@@ -290,5 +291,129 @@ footer p {
 
   h1 {
     font-size: 36px;
+  }
+}
+
+/*  žaidimo puslapio stilius */
+
+.game {
+  padding: 32px 16px 56px;
+}
+
+.game h1 {
+  font-size: 40px;
+}
+
+/* Lenta  */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 52px);
+  justify-content: center;
+  gap: 6px;
+  margin: 24px 0 8px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border: 2px solid var(--line);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* plytelė su raide */
+.tile:not(:empty) {
+  border-color: var(--green-dim);
+}
+
+/* Rezultato spalvos */
+
+.tile[data-state="G"],
+.key[data-state="G"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: #000;
+}
+
+.tile[data-state="Y"],
+.key[data-state="Y"] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: #000;
+}
+
+.tile[data-state="B"],
+.key[data-state="B"] {
+  border-color: #16201b;
+  background: #16201b;
+  color: var(--muted);
+}
+
+/* Klaviatūra */
+
+.keyboard {
+  --key: min(50px, calc((100vw - 86px) / 10));
+  margin: 28px 0 0;
+}
+
+.key-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.key {
+  width: var(--key);
+  height: 50px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: #0d1511;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.key:hover {
+  border-color: var(--green);
+}
+
+/* Enter ir ⌫ platesni */
+.key[data-key="Enter"],
+.key[data-key="Backspace"] {
+  width: calc(var(--key) * 1.5 + 6px);
+  font-size: 12px;
+}
+
+#new-game {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .game h1 {
+    font-size: 32px;
+  }
+
+  .board {
+    grid-template-columns: repeat(var(--cols), 44px);
+  }
+
+  .tile {
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .key {
+    height: 42px;
+    font-size: 14px;
   }
 }
