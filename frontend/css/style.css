@@ -16,6 +16,11 @@
   box-sizing: border-box;
 }
 
+/* kitaip .button { display } perrašo hidden atributą */
+[hidden] {
+  display: none !important;
+}
+
 /*Pagrindinis puslapio isdestymas*/
 body {
   display: flex;
@@ -312,6 +317,11 @@ footer p {
   justify-content: center;
   gap: 6px;
   margin: 24px 0 8px;
+}
+
+/* eilutės wrapperis nedalyvauja grid'e - plytelės tiesiai .board tinklelyje */
+.board-row {
+  display: contents;
 }
 
 .tile {

@@ -1,10 +1,8 @@
-// Kol kas veikia tik klaviatūra, kita pažymėta WIP
 const board = document.getElementById("board");
 const keyboard = document.getElementById("keyboard");
 const intro = document.getElementById("intro");
 const statusEl = document.getElementById("status");
 const newGameBtn = document.getElementById("new-game");
-const logoutBtn = document.getElementById("logout");
 
 const KEYS = [
   ["ą", "č", "ę", "ė", "į", "š", "ų", "ū", "ž"],
@@ -12,6 +10,16 @@ const KEYS = [
   ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
   ["Enter", "z", "x", "c", "v", "b", "n", "m", "Backspace"],
 ];
+const LETTERS = new Set(KEYS.flat().filter((k) => k.length === 1));
+
+// Backend rezultatas (pvz. "GYBBG") -> data-state (G/Y/B), spalvos CSS'e
+const RANK = { B: 1, Y: 2, G: 3 };
+
+let wordLength = 0;
+let row = 0; // kelintas bandymas dabar
+let current = ""; // dabar rašomas žodis
+let busy = false; // laukiam atsakymo iš serverio
+let over = true; // žaidimas baigtas / dar neprasidėjo
 
 // Ekrano klaviatūra
 KEYS.forEach((keys) => {
@@ -30,14 +38,136 @@ KEYS.forEach((keys) => {
   keyboard.appendChild(line);
 });
 
-// WIP: dalys, kurios dar nedarytos
-intro.textContent = "Žaidimas kuriamas. Kol kas veikia tik klaviatūra.";
-board.style.display = "none";
-statusEl.textContent = "WIP: žaidimo lenta ir spėjimai bus čia.";
+keyboard.addEventListener("click", (e) => {
+  const key = e.target.closest(".key");
+  if (key) press(key.dataset.key);
+});
 
-newGameBtn.hidden = false;
-newGameBtn.disabled = true;
-newGameBtn.textContent = "Naujas žodis (WIP)";
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest("a, button:not(.key)")) return; // leisti Enter ant kitų mygtukų
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === "Enter" || key === "Backspace" || LETTERS.has(key)) {
+    e.preventDefault(); // kitaip Enter dar ir "paspaustų" fokusuotą klavišą
+    press(key);
+  }
+});
 
-logoutBtn.disabled = true;
-logoutBtn.textContent = "Atsijungti (WIP)";
+newGameBtn.addEventListener("click", startGame);
+
+function setStatus(msg, ok = false) {
+  statusEl.textContent = msg;
+  statusEl.className = "form-message" + (ok ? " ok" : "");
+}
+
+async function api(path, body) {
+  const res = await fetch("/api" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  if (res.status === 401) {
+    location.href = "login.html";
+    return new Promise(() => {}); // puslapis keičiasi, toliau nieko nedarom
+  }
+  return res.json();
+}
+
+function tile(r, i) {
+  return board.children[r].children[i];
+}
+
+function buildBoard(rows, cols) {
+  board.replaceChildren();
+  board.style.setProperty("--cols", cols); // CSS gali naudot grid-template-columns
+  for (let r = 0; r < rows; r++) {
+    const line = document.createElement("div");
+    line.className = "board-row";
+    for (let i = 0; i < cols; i++) {
+      const t = document.createElement("div");
+      t.className = "tile";
+      line.appendChild(t);
+    }
+    board.appendChild(line);
+  }
+}
+
+function drawCurrent() {
+  for (let i = 0; i < wordLength; i++) {
+    tile(row, i).textContent = current[i] ?? "";
+  }
+}
+
+// Nuspalvina eilutę ir klaviatūros klavišus (G > Y > B, niekada nepablogina)
+function paint(r, guess) {
+  [...guess.guess].forEach((ch, i) => {
+    const res = guess.result[i];
+    const t = tile(r, i);
+    t.textContent = ch;
+    t.dataset.state = res;
+
+    const key = keyboard.querySelector(`[data-key="${ch}"]`);
+    if (key && (RANK[key.dataset.state] ?? 0) < RANK[res]) {
+      key.dataset.state = res;
+    }
+  });
+}
+
+function press(key) {
+  if (busy || over) return;
+  if (key === "Enter") return submit();
+  if (key === "Backspace") current = current.slice(0, -1);
+  else if (current.length < wordLength) current += key;
+  drawCurrent();
+}
+
+// Tęsia aktyvų žaidimą arba pradeda naują
+async function startGame() {
+  busy = true;
+  newGameBtn.hidden = true;
+  setStatus("");
+  try {
+    const data = await api("/game");
+    if (!data.success) return setStatus(data.message);
+
+    wordLength = data.word_length;
+    row = 0;
+    current = "";
+    over = false;
+    keyboard.querySelectorAll(".key").forEach((k) => delete k.dataset.state);
+    buildBoard(data.max_attempts, wordLength);
+    data.guesses.forEach((g) => paint(row++, g));
+    intro.textContent = `Atspėk ${wordLength} raidžių žodį per ${data.max_attempts} bandymų.`;
+  } catch {
+    setStatus("Serveris nepasiekiamas.");
+  } finally {
+    busy = false;
+  }
+}
+
+async function submit() {
+  if (current.length < wordLength) return setStatus("Per mažai raidžių.");
+  busy = true;
+  try {
+    const data = await api("/game/guess", { guess: current });
+    if (!data.success) return setStatus(data.message);
+
+    paint(row++, data.guess);
+    current = "";
+    setStatus("");
+
+    if (data.status !== "in_progress") {
+      over = true;
+      const word = data.word.toUpperCase();
+      if (data.status === "won") setStatus("Atspėjai! Žodis: " + word, true);
+      else setStatus("Nepavyko. Žodis buvo: " + word);
+      newGameBtn.hidden = false;
+    }
+  } catch {
+    setStatus("Serveris nepasiekiamas.");
+  } finally {
+    busy = false;
+  }
+}
+
+startGame();

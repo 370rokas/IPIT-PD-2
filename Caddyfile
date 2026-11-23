@@ -8,4 +8,11 @@
 		root * /srv
 		file_server
 	}
+
+	# Neegzistuojantys failai -> 404 puslapis
+	handle_errors 404 {
+		root * /srv
+		rewrite * /pages/404.html
+		file_server
+	}
 }

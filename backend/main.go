@@ -40,6 +40,7 @@ func main() {
 	router.POST("/auth/register", h.Register)
 	router.POST("/auth/login", h.Login)
 	router.POST("/auth/logout", h.Logout)
+	router.GET("/auth/me", h.WhoAmI)
 
 	router.POST("/game", h.StartGame)
 	router.POST("/game/guess", h.SubmitGuess)

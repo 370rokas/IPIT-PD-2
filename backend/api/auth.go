@@ -109,3 +109,13 @@ func (h *Handler) Logout(c *gin.Context) {
 	clearSession(c)
 	c.JSON(http.StatusOK, gin.H{"success": true})
 }
+
+func (h *Handler) WhoAmI(c *gin.Context) {
+	u, err := GetSession(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "Not logged in"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"success": true, "user": u})
+}
