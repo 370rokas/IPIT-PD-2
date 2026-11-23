@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="../../images/Logo2.png">
+  <title>Welcome Senukai: Words</title>
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="../../css/admin.css">
+</head>
+<body>
+  <header>
+    <span class="logo">
+      <img src="../../images/Logo.png" alt="Logo">
+    </span>
+    <nav>
+      <a href="../../index.html">Home</a>
+      <a href="../../pages/login.html">Log in</a>
+      <a href="../../pages/credits.html">Credits</a>
+      <a href="../../pages/leaderboard.html">Leaderboard</a>
+    </nav>
+  </header>
+
+  <main class="admin">
+    <h1>Words</h1>
+    <p>Žodžių valdymas. Kol backend neprijungtas, duomenys saugomi tik šioje naršyklėje.</p>
+    <p class="form-message" id="words-message" role="status" aria-live="polite"></p>
+
+    <form class="admin-form" id="new-word-form">
+      <input type="text" id="new-word" name="word" placeholder="Naujas žodis" aria-label="Naujas žodis" minlength="5" maxlength="5" pattern="[A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]{5}" required>
+      <button type="submit" class="button">Pridėti</button>
+    </form>
+
+    <div class="table-wrap">
+      <table id="words">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Žodis</th>
+            <th>Išspręsta kartų</th>
+            <th class="actions">Veiksmai</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  
+    <a class="button" href="admin.html">Vartotojų valdymas</a>
+
+</main>
+
+  <footer>
+    <p>Vilniaus universitetas, 2026</p>
+  </footer>
+  <script src="../../js/nav.js"></script>
+  <script src="../../js/admin.js"></script>
+</body>
+</html>

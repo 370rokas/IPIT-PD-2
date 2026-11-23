@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="../../images/Logo2.png">
+  <title>Welcome Senukai: Users</title>
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="../../css/admin.css">
+</head>
+<body>
+  <header>
+    <span class="logo">
+      <img src="../../images/Logo.png" alt="Logo">
+    </span>
+    <nav>
+      <a href="../../index.html">Home</a>
+      <a href="../../pages/login.html">Log in</a>
+      <a href="../../pages/credits.html">Credits</a>
+      <a href="../../pages/leaderboard.html">Leaderboard</a>
+    </nav>
+  </header>
+
+  <main class="admin">
+    <h1>Users</h1>
+    <p>Vartotojų valdymas. Kol backend neprijungtas, duomenys saugomi tik šioje naršyklėje; slaptažodis nesaugomas.</p>
+    <p class="form-message" id="users-message" role="status" aria-live="polite"></p>
+
+    <div class="table-wrap">
+      <table id="users">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Vardas</th>
+            <th>Rolė</th>
+            <th>Sukurta</th>
+            <th>Įveikti raundai</th>
+            <th class="actions">Veiksmai</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  
+  <button type="button" class="button" id="add-user">Pridėti naują vartotoją</button>
+  <a class="button" href="adminwords.html">Žodžių valdymas</a>
+
+  <dialog class="admin-dialog" id="add-user-dialog" aria-labelledby="add-user-title">
+    <form class="admin-dialog-form" id="add-user-form">
+      <h2 id="add-user-title">Naujas vartotojas</h2>
+
+      <label for="new-username">Vartotojo vardas</label>
+      <input type="text" id="new-username" name="username" autocomplete="off"
+             minlength="3" maxlength="32" required>
+
+      <label for="new-password">Slaptažodis</label>
+      <input type="password" id="new-password" name="password" autocomplete="new-password"
+             minlength="8" maxlength="72" required>
+
+      <label for="new-role">Rolė</label>
+      <select id="new-role" name="role">
+        <option value="player">player</option>
+        <option value="admin">admin</option>
+      </select>
+
+      <label for="new-created-at">Sukurta</label>
+      <input type="datetime-local" id="new-created-at" name="created_at" readonly>
+
+      <p class="form-message" id="add-user-message" role="alert"></p>
+
+      <div class="admin-dialog-actions">
+        <button type="button" class="row-btn" id="cancel-add-user">Atšaukti</button>
+        <button type="submit" class="button">Pridėti</button>
+      </div>
+    </form>
+  </dialog>
+
+  </main>
+
+  <footer>
+    <p>Vilniaus universitetas, 2026</p>
+  </footer>
+  <script src="../../js/nav.js"></script>
+  <script src="../../js/admin.js"></script>
+</body>
+</html>
