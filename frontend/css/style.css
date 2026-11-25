@@ -251,6 +251,10 @@ footer p {
   color: var(--green);
 }
 
+#words-message:empty {
+  display: none;
+}
+
 .form-switch {
   margin: 20px 0 0;
   color: var(--muted);
