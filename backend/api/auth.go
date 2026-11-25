@@ -62,7 +62,7 @@ func (h *Handler) Register(c *gin.Context) {
 		return
 	}
 
-	user, err := h.db.CreateUser(ctx, req.Username, string(hash))
+	user, err := h.db.CreateUser(ctx, req.Username, string(hash), "player")
 	if errors.Is(err, data.ErrUsernameTaken) {
 		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "Account with this username already exists"})
 		return

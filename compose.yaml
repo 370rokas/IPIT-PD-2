@@ -3,6 +3,7 @@ services:
     build: ./backend
     environment:
       COOKIE_SECRET_KEY: ${COOKIE_SECRET_KEY:?set COOKIE_SECRET_KEY in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
       - db:/data
     restart: unless-stopped

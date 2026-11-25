@@ -1,18 +1,21 @@
-const USERS_KEY = "zodle.admin.users";
-const WORDS_KEY = "zodle.admin.words";
+// Ne adminus nukreipiam: neprisijungę -> login, žaidėjai -> žaidimas
+fetch("/api/auth/me")
+  .then((res) => (res.ok ? res.json() : null))
+  .then((data) => {
+    if (!data) location.href = "/pages/login.html";
+    else if (data.user.role !== "admin") location.href = "/pages/game.html";
+  });
 
-// Laikiną localStorage sluoksnį vėliau galima pakeisti backend API užklausomis
-function read(key) {
-  return JSON.parse(localStorage.getItem(key) || "[]");
-}
-
-function save(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
-
-function nextId(items) {
-  // Naudojame didžiausią ID, kad ištrynus vartotoją ar žodį ID nesikartotų
-  return Math.max(0, ...items.map((item) => Number(item.id) || 0)) + 1;
+// Visos admin užklausos; klaidos atveju meta serverio pranešimą
+async function api(method, path, body) {
+  const res = await fetch("/api/admin" + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({ message: "Serverio klaida." }));
+  if (!data.success) throw new Error(data.message);
+  return data;
 }
 
 function cell(row, value) {
@@ -37,10 +40,10 @@ if (usersTable) {
   const form = document.getElementById("add-user-form");
   const dialog = document.getElementById("add-user-dialog");
 
-  // Užpildome lentelę įrašais, gautais iš laikinos duomenų saugyklos
-  function renderUsers() {
+  // Užpildome lentelę įrašais iš serverio
+  async function renderUsers() {
     try {
-      const users = read(USERS_KEY);
+      const { users } = await api("GET", "/users");
       body.replaceChildren();
       users.forEach((user) => {
         const row = body.insertRow();
@@ -54,7 +57,7 @@ if (usersTable) {
         row.insertCell().appendChild(role);
 
         cell(row, new Date(user.created_at).toLocaleString("lt-LT"));
-        cell(row, user.completed_rounds || 0);
+        cell(row, user.completed_rounds);
         const actions = cell(row, "");
         actions.className = "actions";
         const remove = action("Ištrinti", "delete-user", true);
@@ -69,34 +72,20 @@ if (usersTable) {
 
   document.getElementById("add-user").addEventListener("click", () => {
     form.reset();
-    const now = new Date();
-    // datetime-local laukui pateikiame laiką pagal vietinę laiko juostą
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    form.elements.created_at.value = now.toISOString().slice(0, 16);
     document.getElementById("add-user-message").textContent = "";
     dialog.showModal();
   });
   document.getElementById("cancel-add-user").addEventListener("click", () => dialog.close());
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const username = form.elements.username.value.trim();
     const error = document.getElementById("add-user-message");
     try {
-      if (username.length < 3) throw new Error("Vartotojo vardą turi sudaryti bent 3 simboliai.");
-      const users = read(USERS_KEY);
-      if (users.some((user) => user.username.toLowerCase() === username.toLowerCase())) {
-        throw new Error("Toks vartotojo vardas jau yra.");
-      }
-      // Slaptažodis šiame prototipe nesaugomas; jį vėliau apdoros backend
-      users.push({
-        id: nextId(users),
-        username,
+      await api("POST", "/users", {
+        username: form.elements.username.value.trim(),
+        password: form.elements.password.value,
         role: form.elements.role.value,
-        created_at: new Date().toISOString(),
-        completed_rounds: 0,
       });
-      save(USERS_KEY, users);
       form.reset();
       dialog.close();
       renderUsers();
@@ -105,23 +94,28 @@ if (usersTable) {
     }
   });
 
-  // Rolės pakeitimas iškart išsaugomas vartotojo įraše
-  usersTable.addEventListener("change", (event) => {
+  // Rolės pakeitimas iškart išsaugomas; nepavykus lentelė perpiešiama su sena reikšme
+  usersTable.addEventListener("change", async (event) => {
     const role = event.target.closest("select[data-id]");
     if (!role) return;
-    const users = read(USERS_KEY);
-    const user = users.find((item) => String(item.id) === role.dataset.id);
-    if (user) {
-      user.role = role.value;
-      save(USERS_KEY, users);
+    try {
+      await api("PATCH", "/users/" + role.dataset.id, { role: role.value });
+      message.textContent = "";
+    } catch (error) {
+      await renderUsers();
+      message.textContent = error.message;
     }
   });
 
-  usersTable.addEventListener("click", (event) => {
+  usersTable.addEventListener("click", async (event) => {
     const remove = event.target.closest("[data-action='delete-user']");
     if (!remove || !confirm("Ištrinti šį vartotoją?")) return;
-    save(USERS_KEY, read(USERS_KEY).filter((user) => String(user.id) !== remove.dataset.id));
-    renderUsers();
+    try {
+      await api("DELETE", "/users/" + remove.dataset.id);
+      renderUsers();
+    } catch (error) {
+      message.textContent = error.message;
+    }
   });
 
   renderUsers();
@@ -133,16 +127,16 @@ if (wordsTable) {
   const body = wordsTable.tBodies[0];
   const message = document.getElementById("words-message");
 
-  function renderWords() {
+  async function renderWords() {
     try {
-      const words = read(WORDS_KEY);
+      const { words } = await api("GET", "/words");
       body.replaceChildren();
       words.forEach((word) => {
         const row = body.insertRow();
         row.dataset.id = word.id;
         cell(row, word.id);
         cell(row, word.word);
-        cell(row, word.times_solved || 0);
+        cell(row, word.times_solved);
         const actions = cell(row, "");
         actions.className = "actions";
         actions.append(action("Redaguoti", "edit-word"), action("Ištrinti", "delete-word", true));
@@ -153,23 +147,11 @@ if (wordsTable) {
     }
   }
 
-  function cleanWord(value) {
-    const word = value.trim().toLowerCase();
-    // 5 zodziai
-    if (Array.from(word).length !== 5 || !/^[a-ząčęėįšųūž]+$/.test(word)) {
-      throw new Error("Žodyje galima naudoti tik raides; jis turi būti lygiai 5 raidžių.");
-    }
-    return word;
-  }
-
-  document.getElementById("new-word-form").addEventListener("submit", (event) => {
+  document.getElementById("new-word-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     try {
-      const word = cleanWord(event.target.elements.word.value);
-      const words = read(WORDS_KEY);
-      if (words.some((item) => item.word === word)) throw new Error("Toks žodis jau yra.");
-      words.push({ id: nextId(words), word, times_solved: 0 });
-      save(WORDS_KEY, words);
+      // Validacija vyksta serveryje (api/admin.go bindWord)
+      await api("POST", "/words", { word: event.target.elements.word.value });
       event.target.reset();
       renderWords();
     } catch (error) {
@@ -178,7 +160,7 @@ if (wordsTable) {
   });
 
   // Vienas klausytojas aptarnauja visus dinamiškai sukurtus žodžių mygtukus
-  wordsTable.addEventListener("click", (event) => {
+  wordsTable.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
     const row = button.closest("tr");
@@ -199,18 +181,10 @@ if (wordsTable) {
     if (button.dataset.action === "delete-word" && !confirm("Ištrinti šį žodį?")) return;
 
     try {
-      const words = read(WORDS_KEY);
-      const word = words.find((item) => String(item.id) === id);
       if (button.dataset.action === "delete-word") {
-        save(WORDS_KEY, words.filter((item) => item !== word));
+        await api("DELETE", "/words/" + id);
       } else if (button.dataset.action === "save-word") {
-        const value = cleanWord(row.cells[1].querySelector("input").value);
-        if (words.some((item) => item !== word && item.word === value)) {
-          throw new Error("Toks žodis jau yra.");
-        }
-        // Atnaujiname žodį, bet paliekame jo išsprendimų skaitiklį
-        word.word = value;
-        save(WORDS_KEY, words);
+        await api("PATCH", "/words/" + id, { word: row.cells[1].querySelector("input").value });
       } else {
         return;
       }

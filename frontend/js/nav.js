@@ -16,6 +16,14 @@ fetch("/api/auth/me")
       loginLink.textContent = "Žaisti (" + data.user.username + ")";
     }
 
+    // Rolė iš slapuko gali būti pasenusi, bet API vis tiek tikrina DB
+    if (data.user.role === "admin") {
+      const admin = document.createElement("a");
+      admin.href = "/pages/admin/admin.html";
+      admin.textContent = "Admin";
+      nav.appendChild(admin);
+    }
+
     const out = document.createElement("a");
     out.href = "#";
     out.textContent = "Atsijungti";

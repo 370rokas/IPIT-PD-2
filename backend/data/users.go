@@ -32,15 +32,15 @@ func parseSQLTimestamp(s string) (time.Time, error) {
 }
 
 // Sukurti nauja user'i
-func (db *DB) CreateUser(ctx context.Context, username string, passwordHash string) (FullUser, error) {
+func (db *DB) CreateUser(ctx context.Context, username, passwordHash, role string) (FullUser, error) {
 	var (
 		u       FullUser
 		created string
 	)
 
 	err := db.db.QueryRowContext(ctx,
-		"INSERT INTO users (username, password_hash) VALUES (?, ?) RETURNING id, username, created_at, role",
-		username, passwordHash,
+		"INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?) RETURNING id, username, created_at, role",
+		username, passwordHash, role,
 	).Scan(&u.ID, &u.Name, &created, &u.Role)
 
 	if err != nil {

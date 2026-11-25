@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -32,6 +33,13 @@ func main() {
 		SameSite: http.SameSiteLaxMode,
 	})
 
+	// Numatytoji 'admin' paskyra; slaptažodis atnaujinamas kiekvieną paleidimą
+	if pw := os.Getenv("ADMIN_PASSWORD"); pw != "" {
+		if err := db.EnsureAdmin(context.Background(), pw); err != nil {
+			log.Fatal(err)
+		}
+	}
+
 	h := api.New(db)
 
 	router := gin.Default()
@@ -45,6 +53,16 @@ func main() {
 	router.POST("/game", h.StartGame)
 	router.POST("/game/guess", h.SubmitGuess)
 	router.GET("/leaderboard", h.Leaderboard)
+
+	admin := router.Group("/admin", h.RequireAdmin)
+	admin.GET("/users", h.AdminListUsers)
+	admin.POST("/users", h.AdminCreateUser)
+	admin.PATCH("/users/:id", h.AdminSetRole)
+	admin.DELETE("/users/:id", h.AdminDeleteUser)
+	admin.GET("/words", h.AdminListWords)
+	admin.POST("/words", h.AdminAddWord)
+	admin.PATCH("/words/:id", h.AdminUpdateWord)
+	admin.DELETE("/words/:id", h.AdminDeleteWord)
 
 	log.Fatal(router.Run(":8080"))
 }
