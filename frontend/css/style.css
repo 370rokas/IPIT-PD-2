@@ -69,6 +69,7 @@ header {
   display: block;
   width: 300px;
   height: 100px;
+  filter: invert(1);
 }
 
 /*navigacijos nuorodos vienodas stilius */
@@ -303,6 +304,65 @@ footer p {
   }
 }
 
+/* Admin-style leaderboard table */
+.admin {
+  padding: 40px 20px 56px;
+}
+
+.admin h1 {
+  font-size: 40px;
+}
+
+.admin .table-wrap {
+  max-width: 900px;
+  margin: 28px auto 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  background: var(--panel);
+}
+
+.admin table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.admin th {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--green-dim);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #0b1f15;
+}
+
+.admin tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin tbody tr:hover {
+  background: rgba(43, 255, 136, 0.05);
+}
+
+.leaderboard tbody tr:first-child td {
+  color: var(--green);
+}
+
+.leaderboard tbody td:first-child {
+  color: var(--green-dim);
+}
+
+.leaderboard tbody td:nth-child(n + 3) {
+  font-variant-numeric: tabular-nums;
+}
+
 /*  žaidimo puslapio stilius */
 
 .game {
@@ -364,9 +424,9 @@ footer p {
 
 .tile[data-state="B"],
 .key[data-state="B"] {
-  border-color: #16201b;
-  background: #16201b;
-  color: var(--muted);
+  border-color: #101a14;
+  background: #080b09;
+  color: var(--green-dim);
 }
 
 /* Klaviatūra */
@@ -431,3 +491,139 @@ footer p {
     font-size: 14px;
   }
 }
+
+
+.credits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  max-width: 700px;
+  margin: 28px auto 0;
+  text-align: left;
+}
+
+.credit-team {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.credit-team h2 {
+  font-size: 28px;
+}
+
+.credits-connector {
+  position: relative;
+  grid-column: 1 / -1;
+  width: calc(50% + 14px);
+  height: 64px;
+  margin: 0 auto;
+}
+
+.connector-stem,
+.connector-branch,
+.connector-drop {
+  position: absolute;
+  display: block;
+  background: var(--green-dim);
+}
+
+.connector-stem {
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 20px;
+}
+
+.connector-branch {
+  top: 20px;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.connector-drop {
+  top: 20px;
+  width: 1px;
+  height: 35px;
+}
+
+.connector-left {
+  left: 0;
+}
+
+.connector-right {
+  right: 0;
+}
+
+.connector-drop::after {
+  position: absolute;
+  bottom: -1px;
+  left: -4px;
+  width: 0;
+  height: 0;
+  border-top: 7px solid var(--green-dim);
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+  content: "";
+}
+
+.credit-card {
+  padding: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.credit-card.credit-team {
+  border-right: 3px solid var(--red);
+  border-left: 3px solid var(--red);
+}
+
+.credit-member-nedas {
+  border-left: 3px solid var(--red);
+}
+
+.credit-member-rokas {
+  border-right: 3px solid var(--red);
+}
+
+.credit-card h2 {
+  margin: 0;
+  color: var(--green);
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.credit-card p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .credits-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .credit-team {
+    grid-column: auto;
+  }
+
+  .credits-connector {
+    display: none;
+  }
+}
+
+
+.leaderboard tbody tr:first-child td {
+  color: var(--green);
+}
+
+.leaderboard tbody td:first-child {
+  color: var(--green-dim);
+}
+
+.leaderboard tbody td:nth-child(n + 3) {
+  font-variant-numeric: tabular-nums;
+}
+ 

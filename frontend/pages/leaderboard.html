@@ -21,13 +21,15 @@
         </nav>
     </header>
     
-    <main>
+    <main class="admin">
         <h1>Leaderboardas</h1>
-        <p id="lb-status">Kraunama...</p>
-        <table id="leaderboard" hidden>
-            <thead><tr><th>#</th><th>Žaidėjas</th><th>Laimėta</th><th>Sužaista</th><th>Vid. bandymų</th></tr></thead>
-            <tbody></tbody>
-        </table>
+        <p id="lb-status" role="status" aria-live="polite">Kraunama...</p>
+        <div class="table-wrap" hidden>
+          <table id="leaderboard" class="leaderboard" hidden>
+              <thead><tr><th>#</th><th>Žaidėjas</th><th>Laimėta</th><th>Sužaista</th><th>Vid. bandymų</th></tr></thead>
+              <tbody></tbody>
+          </table>
+        </div>
     </main>
     
     <footer>

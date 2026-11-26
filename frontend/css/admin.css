@@ -18,7 +18,7 @@
   border-left: 3px solid var(--red);
   background: var(--panel);
 }
- 
+
 .admin table {
   width: 100%;
   border-collapse: collapse;
@@ -47,7 +47,7 @@
 .admin tbody tr:hover {
   background: rgba(43, 255, 136, 0.05);
 }
- 
+
 /* paskutinis stulpelis (mygtukai) dešinėje */
 .admin .actions {
   text-align: right;

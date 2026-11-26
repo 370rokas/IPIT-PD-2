@@ -1,4 +1,5 @@
 const table = document.getElementById("leaderboard");
+const tableWrap = table.parentElement;
 const lbStatus = document.getElementById("lb-status");
 
 fetch("/api/leaderboard")
@@ -17,6 +18,7 @@ fetch("/api/leaderboard")
       );
     });
     table.hidden = false;
+    tableWrap.hidden = false;
     lbStatus.hidden = true;
   })
   .catch(() => (lbStatus.textContent = "Nepavyko užkrauti lentelės."));
