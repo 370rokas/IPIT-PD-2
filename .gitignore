@@ -2,6 +2,7 @@
 *.db
 *.db-wal
 *.db-shm
+*.db.*
 *.sqlite
 *.sqlite3
 database

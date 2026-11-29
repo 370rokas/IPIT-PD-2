@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -20,44 +21,91 @@ type AdminWord struct {
 	TimesSolved int    `json:"times_solved"`
 }
 
+// Nulinė reikšmė - riba nenurodyta
+type DateRange struct {
+	From time.Time `form:"from"` // imtinai, RFC3339
+	To   time.Time `form:"to"`   // neimtinai, RFC3339
+}
+
+func (r DateRange) Valid() bool {
+	return r.From.IsZero() || r.To.IsZero() || r.From.Before(r.To)
+}
+
+// Tušti laukai nefiltruoja
+type UserFilter struct {
+	Name string `form:"name" binding:"max=32"`
+	Role string `form:"role" binding:"omitempty,oneof=player admin"`
+	DateRange
+}
+
+type WordFilter struct {
+	Word   string `form:"word" binding:"max=5"`
+	Solved string `form:"solved" binding:"omitempty,oneof=yes no"`
+}
+
 var ErrNotFound = errors.New("not found")
 var ErrWordTaken = errors.New("word taken")
 var ErrWordInUse = errors.New("word in use")
 
-// Rolė tiesiai iš DB (sesijos slapuke esanti rolė gali būti pasenusi)
-func (db *DB) Role(ctx context.Context, id int64) (string, error) {
-	var role string
-	err := db.db.QueryRowContext(ctx, "SELECT role FROM users WHERE id = ?", id).Scan(&role)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
-	}
-	return role, err
-}
-
 // Paleidžiant serverį sukuria (arba atnaujina) 'admin' paskyrą su duotu slaptažodžiu
 func (db *DB) EnsureAdmin(ctx context.Context, password string) error {
 	if len(password) < 8 || len(password) > 72 {
-		return errors.New("ADMIN_PASSWORD must be 8-72 bytes")
+		return errors.New("ADMIN_PASSWORD turi būti 8-72 baitų")
 	}
+	u, err := db.CheckPassword(ctx, "admin", password)
+	if err == nil && u.Role == "admin" {
+		return nil // nepasikeitė, sesijų nutraukti nereikia
+	}
+	if err != nil && !errors.Is(err, ErrInvalidLogin) {
+		return err
+	}
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return err
 	}
-	_, err = db.db.ExecContext(ctx, `
+	tx, err := db.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var id int64
+	if err := tx.QueryRowContext(ctx, `
 		INSERT INTO users (username, password_hash, role) VALUES ('admin', ?, 'admin')
-		ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash, role = 'admin'`,
+		ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash, role = 'admin'
+		RETURNING id`,
 		string(hash),
-	)
-	return err
+	).Scan(&id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id = ?", id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
-// Visi vartotojai su laimėtų žaidimų skaičiumi
-func (db *DB) ListUsers(ctx context.Context) ([]AdminUser, error) {
+func filterTime(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(sqliteTimeSyntax)
+}
+
+// Filtrą atitinkantys vartotojai su laimėtų žaidimų skaičiumi
+// ponytail: SQLite lower() keičia tik ASCII, tad "ž" neranda "Ž" vartotojų varduose
+func (db *DB) ListUsers(ctx context.Context, f UserFilter) ([]AdminUser, error) {
 	rows, err := db.db.QueryContext(ctx, `
 		SELECT u.id, u.username, u.role, u.created_at, COUNT(g.id)
 		FROM users u LEFT JOIN games g ON g.user_id = u.id AND g.status = 'won'
+		WHERE instr(lower(u.username), lower(?1)) > 0
+		  AND (?2 = '' OR u.role = ?2)
+		  AND (?3 = '' OR u.created_at >= ?3)
+		  AND (?4 = '' OR u.created_at < ?4)
 		GROUP BY u.id
-		ORDER BY u.id`)
+		ORDER BY u.id`,
+		strings.TrimSpace(f.Name), f.Role, filterTime(f.From), filterTime(f.To),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -95,22 +143,22 @@ func affected(res sql.Result, err error) error {
 	return nil
 }
 
-func (db *DB) SetRole(ctx context.Context, id int64, role string) error {
-	return affected(db.db.ExecContext(ctx, "UPDATE users SET role = ? WHERE id = ?", role, id))
-}
-
 // Žaidimai ir spėjimai ištrinami kartu (ON DELETE CASCADE)
 func (db *DB) DeleteUser(ctx context.Context, id int64) error {
 	return affected(db.db.ExecContext(ctx, "DELETE FROM users WHERE id = ?", id))
 }
 
-// Visi žodžiai su tuo, kiek kartų jie buvo atspėti
-func (db *DB) ListWords(ctx context.Context) ([]AdminWord, error) {
+// Filtrą atitinkantys žodžiai su tuo, kiek kartų jie buvo atspėti
+func (db *DB) ListWords(ctx context.Context, f WordFilter) ([]AdminWord, error) {
 	rows, err := db.db.QueryContext(ctx, `
 		SELECT w.id, w.word, COUNT(g.id)
 		FROM words w LEFT JOIN games g ON g.word_id = w.id AND g.status = 'won'
+		WHERE instr(w.word, ?1) > 0
 		GROUP BY w.id
-		ORDER BY w.id`)
+		HAVING ?2 = '' OR (?2 = 'yes') = (COUNT(g.id) > 0)
+		ORDER BY w.id`,
+		strings.ToLower(strings.TrimSpace(f.Word)), f.Solved,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -135,6 +183,8 @@ func wordError(err error) error {
 		return ErrWordTaken
 	case strings.Contains(err.Error(), "FOREIGN KEY constraint failed"):
 		return ErrWordInUse
+	case err.Error() == "word in use": // words_in_use trigeris
+		return ErrWordInUse
 	}
 	return err
 }
@@ -145,11 +195,12 @@ func (db *DB) AddWord(ctx context.Context, word string) (AdminWord, error) {
 	return w, wordError(err)
 }
 
+// Panaudoto žodžio keisti negalima (words_in_use trigeris)
 func (db *DB) UpdateWord(ctx context.Context, id int64, word string) error {
 	return wordError(affected(db.db.ExecContext(ctx, "UPDATE words SET word = ? WHERE id = ?", word, id)))
 }
 
-// Žodžio, kuris jau buvo žaistas, ištrinti negalima (games.word_id FK)
+// Žaisto ar spėto žodžio ištrinti negalima (games.word_id ir guesses.word_id FK)
 func (db *DB) DeleteWord(ctx context.Context, id int64) error {
 	return wordError(affected(db.db.ExecContext(ctx, "DELETE FROM words WHERE id = ?", id)))
 }

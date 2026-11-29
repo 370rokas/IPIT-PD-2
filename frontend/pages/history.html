@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  {{include "/partials/head.html" "Žaidimai"}}
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  {{include "/partials/header.html"}}
+
+  <main id="main" tabindex="-1" class="admin">
+    <h1 id="title">Žaidimai</h1>
+    <p id="history-status" role="status" aria-live="polite">Kraunama...</p>
+
+    <p class="note" id="history-note" hidden>Laimėjimų dalis = laimėti žaidimai / visi baigti žaidimai. Vykstantys žaidimai neskaičiuojami, filtras skaičiaus nekeičia.</p>
+
+    <form class="admin-form" id="filter-form" role="search" aria-label="Žaidimų filtras" autocomplete="off" hidden>
+      <label>Žodis arba jo dalis <input type="search" name="word" maxlength="5"></label>
+      <label>Rezultatas
+        <select name="status">
+          <option value="">Visi</option>
+          <option value="won">Laimėta</option>
+          <option value="lost">Pralaimėta</option>
+          <option value="in_progress">Vyksta</option>
+        </select>
+      </label>
+      <label>Pradėta nuo <input type="date" name="from"></label>
+      <label>Pradėta iki <input type="date" name="to"></label>
+      <button type="submit" class="button">Filtruoti</button>
+      <button type="reset" class="row-btn">Išvalyti</button>
+    </form>
+    <p class="form-message" id="filter-message" role="status"></p>
+
+    <div class="table-wrap" id="history-list" hidden>
+      <table class="cards">
+        <caption class="sr-only">Žaidimai</caption>
+        <thead><tr><th>Pradėta</th><th>Žodis</th><th>Rezultatas</th><th>Bandymai</th><th>Veiksmai</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <a class="button" id="change-password" href="/pages/account.html" hidden>Keisti slaptažodį</a>
+
+    <div id="history-game" hidden>
+      <div class="table-wrap">
+        <table><caption class="sr-only">Žaidimo duomenys</caption><tbody id="game-info"></tbody></table>
+      </div>
+      <div class="board" id="game-board" role="group" aria-label="Spėjimai"></div>
+      <a class="button" id="back">Visi žaidimai</a>
+    </div>
+  </main>
+
+  {{include "/partials/footer.html"}}
+  <script src="/js/forms.js"></script>
+  <script src="/js/filter.js"></script>
+  <script src="/js/tiles.js"></script>
+  <script src="/js/history.js"></script>
+</body>
+</html>

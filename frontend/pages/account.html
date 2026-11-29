@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  {{include "/partials/head.html" "Slaptažodžio keitimas"}}
+</head>
+<body>
+  {{include "/partials/header.html"}}
+
+  <main id="main" tabindex="-1">
+    <h1>Slaptažodis</h1>
+    <p>Pakeitus slaptažodį, kiti įrenginiai bus atjungti.</p>
+
+    <form id="password-form" class="login-form">
+      <label for="current">Dabartinis slaptažodis</label>
+      <input type="password" id="current" name="current"
+             autocomplete="current-password" maxlength="72" required>
+
+      <label for="password">Naujas slaptažodis</label>
+      <input type="password" id="password" name="password"
+             autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="password-hint">
+      <p class="hint" id="password-hint">Bent 8 simboliai.</p>
+
+      <button type="submit" class="button">Pakeisti</button>
+
+      <p class="form-message" id="form-message" role="alert"></p>
+
+      <p class="form-switch">
+        <a class="link" href="/pages/history.html">Mano žaidimai</a>
+      </p>
+    </form>
+  </main>
+
+  {{include "/partials/footer.html"}}
+  <script src="/js/forms.js"></script>
+  <script src="/js/account.js"></script>
+</body>
+</html>

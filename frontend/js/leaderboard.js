@@ -20,5 +20,13 @@ fetch("/api/leaderboard")
     table.hidden = false;
     tableWrap.hidden = false;
     lbStatus.hidden = true;
+
+    const date = document.getElementById("lb-date");
+    date.textContent = "Duomenys: " + new Date().toLocaleString("lt-LT");
+    date.hidden = false;
+    document.getElementById("lb-note").hidden = false;
+    const print = document.getElementById("print");
+    print.addEventListener("click", () => window.print());
+    print.hidden = false;
   })
   .catch(() => (lbStatus.textContent = "Nepavyko užkrauti lentelės."));

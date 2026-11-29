@@ -3,7 +3,7 @@ package data
 import (
 	"database/sql"
 	_ "embed"
-	"log"
+	"fmt"
 	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -18,8 +18,7 @@ var schemaSQL string
 
 // Atidaro SQLite duombazės failą
 func Open(path string) (*DB, error) {
-	db, err := sql.Open("sqlite3", path+"?_journal_mode=WAL&_busy_timeout=5000&_foreign_keys=on")
-
+	db, err := sql.Open("sqlite3", path+"?_journal_mode=WAL&_busy_timeout=5000&_foreign_keys=on&_txlock=immediate")
 	if err != nil {
 		return nil, err
 	}
@@ -29,9 +28,9 @@ func Open(path string) (*DB, error) {
 		return nil, err
 	}
 
-	if _, err := db.Exec(schemaSQL); err != nil {
-		log.Print("Could not ensure schema")
-		log.Fatal(err)
+	if err := migrate(db, path); err != nil {
+		db.Close()
+		return nil, err
 	}
 
 	if err := seedWords(db); err != nil {
@@ -60,14 +59,14 @@ func seedWords(db *sql.DB) error {
 	defer tx.Rollback()
 
 	for _, w := range strings.Fields(wordlistTxt) {
-		if _, err := tx.Exec("INSERT OR IGNORE INTO words (word) VALUES (?)", strings.ToLower(w)); err != nil {
-			return err
+		if _, err := tx.Exec("INSERT INTO words (word) VALUES (?) ON CONFLICT (word) DO NOTHING", strings.ToLower(w)); err != nil {
+			return fmt.Errorf("wordlist.txt žodis %q: %w", w, err)
 		}
 	}
 	return tx.Commit()
 }
 
 // Uždaro DB failą
-func (s *DB) Close() error {
-	return s.db.Close()
+func (db *DB) Close() error {
+	return db.db.Close()
 }

@@ -26,12 +26,14 @@ type FullUser struct {
 var ErrUsernameTaken = errors.New("username taken")
 var ErrInvalidLogin = errors.New("invalid login")
 
-// Funckija suparsint SQLite timestamp'a i time.Time tipa
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("dummy"), bcrypt.DefaultCost)
+
+// Paverčia SQLite laiko žymą į time.Time
 func parseSQLTimestamp(s string) (time.Time, error) {
 	return time.ParseInLocation(sqliteTimeSyntax, s, time.UTC)
 }
 
-// Sukurti nauja user'i
+// Sukuria naują vartotoją
 func (db *DB) CreateUser(ctx context.Context, username, passwordHash, role string) (FullUser, error) {
 	var (
 		u       FullUser
@@ -40,7 +42,7 @@ func (db *DB) CreateUser(ctx context.Context, username, passwordHash, role strin
 
 	err := db.db.QueryRowContext(ctx,
 		"INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?) RETURNING id, username, created_at, role",
-		username, passwordHash, role,
+		strings.TrimSpace(username), passwordHash, role,
 	).Scan(&u.ID, &u.Name, &created, &u.Role)
 
 	if err != nil {
@@ -50,7 +52,6 @@ func (db *DB) CreateUser(ctx context.Context, username, passwordHash, role strin
 		return FullUser{}, err
 	}
 
-	// Atskirai suparsinam timestampa
 	if u.CreatedAt, err = parseSQLTimestamp(created); err != nil {
 		return FullUser{}, err
 	}
@@ -58,7 +59,16 @@ func (db *DB) CreateUser(ctx context.Context, username, passwordHash, role strin
 	return u, nil
 }
 
-// Pacheckina ar teinsingas passwordas
+func (db *DB) Username(ctx context.Context, id int64) (string, error) {
+	var name string
+	err := db.db.QueryRowContext(ctx, "SELECT username FROM users WHERE id = ?", id).Scan(&name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return name, err
+}
+
+// Patikrina prisijungimo duomenis
 func (db *DB) CheckPassword(ctx context.Context, username string, password string) (FullUser, error) {
 	var (
 		u       FullUser
@@ -68,10 +78,12 @@ func (db *DB) CheckPassword(ctx context.Context, username string, password strin
 
 	err := db.db.QueryRowContext(ctx,
 		"SELECT password_hash, id, username, created_at, role FROM users WHERE username = ?",
-		username,
+		strings.TrimSpace(username),
 	).Scan(&pwHash, &u.ID, &u.Name, &created, &u.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
+		// Kad iš atsakymo trukmės nesimatytų, ar toks vartotojas yra
+		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
 		return FullUser{}, ErrInvalidLogin
 	}
 	if err != nil {

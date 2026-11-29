@@ -1,29 +1,15 @@
 <!DOCTYPE html>
 <html lang="lt">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/png" href="../images/Logo2.png">
-  <title>Creditai - Žodle</title>
-  <link rel="stylesheet" href="../css/style.css">
+  {{include "/partials/head.html" "Apie mus"}}
 </head>
 <body>
-  <header>
-    <span class="logo">
-      <img src="../images/Logo.png" alt="Logo">
-    </span>
-    <nav>
-      <a href="../index.html">Home</a>
-      <a href="../pages/login.html">Log in</a>
-      <a href="../pages/credits.html">Credits</a>
-      <a href="../pages/leaderboard.html">Leaderboard</a>
-    </nav>
-  </header>
+  {{include "/partials/header.html"}}
 
-  <main class="admin">
-    <h1>Credits</h1>
+  <main id="main" tabindex="-1" class="admin">
+    <h1>Apie mus</h1>
     <p>Žodle kūrėjai ir projekto komanda.</p>
-    <section class="credits-grid" aria-label="Project credits">
+    <section class="credits-grid" aria-label="Projekto komanda">
       <article class="credit-card credit-team">
         <h2>Opsec Senukai</h2>
         <p>Žodle kūrėjų komanda</p>
@@ -35,19 +21,28 @@
         <span class="connector-drop connector-right"></span>
       </div>
       <article class="credit-card credit-member credit-member-nedas">
-        <h2>Nedas</h2>
+        <h2>Nedas N</h2>
         <p>Frontend engineer</p>
       </article>
       <article class="credit-card credit-member credit-member-rokas">
-        <h2>Rokas</h2>
+        <h2>Rokas M</h2>
         <p>Full-stack developer</p>
       </article>
     </section>
+
+    <h2 class="section-title" id="slapukai">Slapukai</h2>
+    <div class="table-wrap">
+      <table class="cards">
+        <caption class="sr-only">Svetainės slapukai</caption>
+        <thead><tr><th>Slapukas</th><th>Paskirtis</th><th>Kas saugoma</th><th>Galioja</th></tr></thead>
+        <tbody>
+          <tr><td>theme</td><td>Saugo ar pasirinktas didelio kontrasto režimas.</td><td>Tik žodis "contrast".</td><td>1 metus nuo pasirinkimo; išjungus temą ištrinamas.</td></tr>
+          <tr><td>auth</td><td>Būtinas prisijungimui: atpažįsta prisijungusį vartotoją.</td><td>Atsitiktinis sesijos raktas, jokių asmens duomenų ar slaptažodžio.</td><td>7 dienas nuo prisijungimo; anksčiau - atsijungus, pakeitus slaptažodį ar rolę.</td></tr>
+        </tbody>
+      </table>
+    </div>
   </main>
 
-  <footer>
-    <p>Vilniaus universitetas, 2026</p>
-  </footer>
-  <script src="../js/nav.js"></script>
+  {{include "/partials/footer.html"}}
 </body>
 </html>

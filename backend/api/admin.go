@@ -1,90 +1,84 @@
 package api
 
 import (
-	"errors"
+	"fmt"
+	"log"
 	"net/http"
 	"pd2/backend/data"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type newUserRequest struct {
 	authRequest
-	Role string `json:"role" binding:"required,oneof=player admin"`
+	Role string `json:"role"`
 }
 
 type roleRequest struct {
-	Role string `json:"role" binding:"required,oneof=player admin"`
+	Role string `json:"role"`
+}
+
+type passwordRequest struct {
+	Password string `json:"password"`
 }
 
 type wordRequest struct {
-	Word string `json:"word" binding:"required"`
+	Word string `json:"word"`
 }
 
-// Lygiai 5 lietuviškos raidės (tas pats kaip cleanWord admin.js)
-var wordRe = regexp.MustCompile(`^[a-ząčęėįšųūž]{5}$`)
-
-func fail(c *gin.Context, status int, msg string) {
-	c.AbortWithStatusJSON(status, gin.H{"success": false, "message": msg})
-}
-
-// Paverčia DB klaidas į HTTP atsakymus
-func adminError(c *gin.Context, err error) {
-	switch {
-	case errors.Is(err, data.ErrNotFound):
-		fail(c, http.StatusNotFound, "Not found")
-	case errors.Is(err, data.ErrUsernameTaken):
-		fail(c, http.StatusConflict, "Toks vartotojo vardas jau yra.")
-	case errors.Is(err, data.ErrWordTaken):
-		fail(c, http.StatusConflict, "Toks žodis jau yra.")
-	case errors.Is(err, data.ErrWordInUse):
-		fail(c, http.StatusConflict, "Žodis jau buvo žaistas, jo ištrinti negalima.")
-	default:
-		fail(c, http.StatusInternalServerError, "Internal error")
-	}
-}
-
-// Rolė tikrinama DB, ne slapuke, kad pažemintas adminas iškart prarastų prieigą
+// Praleidžia tik administratorius ir registruoja jų pakeitimus
 func (h *Handler) RequireAdmin(c *gin.Context) {
-	u, err := GetSession(c)
-	if err != nil {
-		fail(c, http.StatusUnauthorized, "Not logged in")
+	u, ok := h.currentUser(c)
+	if !ok {
 		return
 	}
-	role, err := h.db.Role(c.Request.Context(), u.ID)
-	if err != nil || role != "admin" {
-		fail(c, http.StatusForbidden, "Admins only")
+	if u.Role != "admin" {
+		log.Printf("neleista prieiga: vartotojas id=%d %s %s", u.ID, c.Request.Method, c.Request.URL.Path)
+		fail(c, http.StatusForbidden, "Prieiga tik administratoriams.")
 		return
 	}
 	c.Set("adminID", u.ID)
+	c.Next()
+
+	if c.Request.Method != http.MethodGet {
+		created := ""
+		if id := c.GetInt64("createdID"); id != 0 {
+			created = fmt.Sprintf(", sukurtas id=%d", id)
+		}
+		log.Printf("administratorius id=%d: %s %s -> %d%s",
+			u.ID, c.Request.Method, c.Request.URL.Path, c.Writer.Status(), created)
+	}
 }
 
 func paramID(c *gin.Context) (int64, bool) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		fail(c, http.StatusBadRequest, "Invalid id")
+		fail(c, http.StatusBadRequest, "Netinkamas ID.")
 		return 0, false
 	}
 	return id, true
 }
 
-// Neleidžiam adminui ištrinti ar pažeminti savęs (kitaip gali nelikti nė vieno admino)
+// Neleidžiam adminui ištrinti ar pažeminti savęs (kitaip gali nelikti nė vieno admino);
+// savo slaptažodis keičiamas per /auth/password, nurodant dabartinį
 func notSelf(c *gin.Context, id int64) bool {
 	if id == c.GetInt64("adminID") {
-		fail(c, http.StatusBadRequest, "Negalima keisti savo paskyros.")
+		fail(c, http.StatusBadRequest, "Savo paskyros čia keisti negalima.")
 		return false
 	}
 	return true
 }
 
 func (h *Handler) AdminListUsers(c *gin.Context) {
-	users, err := h.db.ListUsers(c.Request.Context())
+	var f data.UserFilter
+	if !bindFilter(c, &f) {
+		return
+	}
+	users, err := h.db.ListUsers(c.Request.Context(), f)
 	if err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "users": users})
@@ -92,20 +86,28 @@ func (h *Handler) AdminListUsers(c *gin.Context) {
 
 func (h *Handler) AdminCreateUser(c *gin.Context) {
 	var req newUserRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, "Vardas 3-32 simboliai, slaptažodis 8-72 simboliai.")
+	if !bindJSON(c, &req) {
 		return
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	req.Username = strings.TrimSpace(req.Username)
+	fields := fieldErrors{}
+	fields.username(req.Username)
+	fields.password(req.Password)
+	fields.role(req.Role)
+	if !fields.ok(c) {
+		return
+	}
+	hash, err := hashPassword(req.Password)
 	if err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
-	user, err := h.db.CreateUser(c.Request.Context(), strings.TrimSpace(req.Username), string(hash), req.Role)
+	user, err := h.db.CreateUser(c.Request.Context(), req.Username, hash, req.Role)
 	if err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
+	c.Set("createdID", user.ID)
 	c.JSON(http.StatusCreated, gin.H{"success": true, "user": user})
 }
 
@@ -115,12 +117,42 @@ func (h *Handler) AdminSetRole(c *gin.Context) {
 		return
 	}
 	var req roleRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, "Invalid role")
+	if !bindJSON(c, &req) {
+		return
+	}
+	fields := fieldErrors{}
+	fields.role(req.Role)
+	if !fields.ok(c) {
 		return
 	}
 	if err := h.db.SetRole(c.Request.Context(), id, req.Role); err != nil {
-		adminError(c, err)
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+func (h *Handler) AdminSetPassword(c *gin.Context) {
+	id, ok := paramID(c)
+	if !ok || !notSelf(c, id) {
+		return
+	}
+	var req passwordRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	fields := fieldErrors{}
+	fields.password(req.Password)
+	if !fields.ok(c) {
+		return
+	}
+	hash, err := hashPassword(req.Password)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	if err := h.db.SetPassword(c.Request.Context(), id, hash); err != nil {
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true})
@@ -132,16 +164,20 @@ func (h *Handler) AdminDeleteUser(c *gin.Context) {
 		return
 	}
 	if err := h.db.DeleteUser(c.Request.Context(), id); err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true})
 }
 
 func (h *Handler) AdminListWords(c *gin.Context) {
-	words, err := h.db.ListWords(c.Request.Context())
+	var f data.WordFilter
+	if !bindFilter(c, &f) {
+		return
+	}
+	words, err := h.db.ListWords(c.Request.Context(), f)
 	if err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "words": words})
@@ -149,16 +185,15 @@ func (h *Handler) AdminListWords(c *gin.Context) {
 
 func bindWord(c *gin.Context) (string, bool) {
 	var req wordRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, "Invalid word")
+	if !bindJSON(c, &req) {
 		return "", false
 	}
 	word := strings.ToLower(strings.TrimSpace(req.Word))
+	fields := fieldErrors{}
 	if !wordRe.MatchString(word) {
-		fail(c, http.StatusBadRequest, "Žodyje galima naudoti tik raides; jis turi būti lygiai 5 raidžių.")
-		return "", false
+		fields["word"] = "Lygiai 5 raidės, be skaičių ir kitų ženklų."
 	}
-	return word, true
+	return word, fields.ok(c)
 }
 
 func (h *Handler) AdminAddWord(c *gin.Context) {
@@ -168,9 +203,10 @@ func (h *Handler) AdminAddWord(c *gin.Context) {
 	}
 	w, err := h.db.AddWord(c.Request.Context(), word)
 	if err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
+	c.Set("createdID", w.ID)
 	c.JSON(http.StatusCreated, gin.H{"success": true, "word": w})
 }
 
@@ -184,7 +220,7 @@ func (h *Handler) AdminUpdateWord(c *gin.Context) {
 		return
 	}
 	if err := h.db.UpdateWord(c.Request.Context(), id, word); err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true})
@@ -196,7 +232,7 @@ func (h *Handler) AdminDeleteWord(c *gin.Context) {
 		return
 	}
 	if err := h.db.DeleteWord(c.Request.Context(), id); err != nil {
-		adminError(c, err)
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true})

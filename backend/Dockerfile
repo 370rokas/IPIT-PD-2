@@ -9,7 +9,10 @@ RUN CGO_ENABLED=1 go build -ldflags '-s -w -extldflags "-static"' -o /app .
 
 FROM alpine:3.22
 COPY --from=build /app /usr/local/bin/app
+RUN adduser -D -H -u 10001 app && install -d -o app -g app -m 700 /data
+USER app
 WORKDIR /data
 ENV GIN_MODE=release
 EXPOSE 8080
-CMD ["app"]
+# Nauji DB failai skaitomi tik šiam vartotojui
+CMD ["sh", "-c", "umask 077 && exec app"]

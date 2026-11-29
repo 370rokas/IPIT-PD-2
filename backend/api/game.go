@@ -10,28 +10,13 @@ import (
 )
 
 type guessRequest struct {
-	Guess string `json:"guess" binding:"required,max=32"`
-}
-
-// Paverčia DB klaidas į HTTP atsakymus
-func gameError(c *gin.Context, err error) {
-	switch {
-	case errors.Is(err, data.ErrNoActiveGame):
-		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "No active game"})
-	case errors.Is(err, data.ErrNoWordsLeft):
-		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "No words left"})
-	case errors.Is(err, data.ErrInvalidGuess):
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Not a valid word"})
-	default:
-		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Internal error"})
-	}
+	Guess string `json:"guess"`
 }
 
 // Tęsia aktyvų žaidimą arba pradeda naują
 func (h *Handler) StartGame(c *gin.Context) {
-	u, err := GetSession(c)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "Not logged in"})
+	u, ok := h.currentUser(c)
+	if !ok {
 		return
 	}
 	ctx := c.Request.Context()
@@ -41,13 +26,13 @@ func (h *Handler) StartGame(c *gin.Context) {
 		game, err = h.db.NewGame(ctx, u.ID)
 	}
 	if err != nil {
-		gameError(c, err)
+		respondError(c, err)
 		return
 	}
 
 	guesses, err := h.db.Guesses(ctx, game.ID)
 	if err != nil {
-		gameError(c, err)
+		respondError(c, err)
 		return
 	}
 
@@ -62,28 +47,26 @@ func (h *Handler) StartGame(c *gin.Context) {
 
 // Spėjimas aktyviame žaidime. Žodis grąžinamas tik pasibaigus žaidimui.
 func (h *Handler) SubmitGuess(c *gin.Context) {
-	u, err := GetSession(c)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "Not logged in"})
+	u, ok := h.currentUser(c)
+	if !ok {
 		return
 	}
 
 	var req guessRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid guess"})
+	if !bindJSON(c, &req) {
 		return
 	}
 	ctx := c.Request.Context()
 
 	game, err := h.db.ActiveGame(ctx, u.ID)
 	if err != nil {
-		gameError(c, err)
+		respondError(c, err)
 		return
 	}
 
 	guess, status, err := h.db.SubmitGuess(ctx, u.ID, game.ID, req.Guess)
 	if err != nil {
-		gameError(c, err)
+		respondError(c, err)
 		return
 	}
 
@@ -94,10 +77,71 @@ func (h *Handler) SubmitGuess(c *gin.Context) {
 	c.JSON(http.StatusOK, resp)
 }
 
-func (h *Handler) Leaderboard(c *gin.Context) {
-	rows, err := h.db.Leaderboard(c.Request.Context(), 10)
+// Savo žaidimai; administratorius su ?user=ID mato bet kurio vartotojo
+func (h *Handler) ListGames(c *gin.Context) {
+	u, ok := h.currentUser(c)
+	if !ok {
+		return
+	}
+	var q struct {
+		User int64 `form:"user"`
+		data.GameFilter
+	}
+	if !bindFilter(c, &q) {
+		return
+	}
+	if q.User == 0 {
+		q.User = u.ID
+	}
+	if q.User != u.ID && u.Role != "admin" {
+		respondError(c, data.ErrNotFound)
+		return
+	}
+	ctx := c.Request.Context()
+	name, err := h.db.Username(ctx, q.User)
 	if err != nil {
-		gameError(c, err)
+		respondError(c, err)
+		return
+	}
+	games, err := h.db.ListGames(ctx, q.User, q.GameFilter)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "username": name, "games": games})
+}
+
+// Svetimą žaidimą mato tik administratorius
+func (h *Handler) GetGame(c *gin.Context) {
+	u, ok := h.currentUser(c)
+	if !ok {
+		return
+	}
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
+	ctx := c.Request.Context()
+	game, err := h.db.GameInfo(ctx, id)
+	if err == nil && game.UserID != u.ID && u.Role != "admin" {
+		err = data.ErrNotFound
+	}
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	guesses, err := h.db.Guesses(ctx, id)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "own": game.UserID == u.ID, "game": game, "guesses": guesses})
+}
+
+func (h *Handler) Leaderboard(c *gin.Context) {
+	rows, err := h.db.Leaderboard(c.Request.Context(), 100)
+	if err != nil {
+		respondError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "rows": rows})

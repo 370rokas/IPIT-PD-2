@@ -1,8 +1,27 @@
 services:
+  # SQLite neturi paskyrų: jas atstoja atskiras sistemos vartotojas ir failų teisės.
+  # Prieš startą duomenų failai priskiriami backend vartotojui (anksčiau priklausė root).
+  db-owner:
+    image: alpine:3.22
+    command: sh -c "chown -R 10001:10001 /data && chmod 700 /data && find /data -type f -exec chmod 600 {} +"
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - db:/data
+
   backend:
     build: ./backend
+    depends_on:
+      db-owner:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
-      COOKIE_SECRET_KEY: ${COOKIE_SECRET_KEY:?set COOKIE_SECRET_KEY in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
       - db:/data

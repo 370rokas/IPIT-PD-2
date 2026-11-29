@@ -1,4 +1,12 @@
 :80 {
+	# Naršyklė vykdo tik savo svetainės kodą, puslapio negalima įdėti į svetimą
+	header {
+		Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+	}
+
 	# /api/auth/login -> backend:8080/auth/login
 	handle_path /api/* {
 		reverse_proxy backend:8080
@@ -6,13 +14,23 @@
 
 	handle {
 		root * /srv
+		# Dalys skirtos tik {{include}}, ne tiesioginei prieigai
+		error /partials/* 404
+		templates
 		file_server
+	}
+
+	# Backend nepasiekiamas
+	handle_errors 502 503 504 {
+		header Content-Type application/json
+		respond `{"success":false,"message":"Serveris laikinai nepasiekiamas, bandyk vėliau."}` {err.status_code}
 	}
 
 	# Neegzistuojantys failai -> 404 puslapis
 	handle_errors 404 {
 		root * /srv
 		rewrite * /pages/404.html
+		templates
 		file_server
 	}
 }

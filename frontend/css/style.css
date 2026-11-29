@@ -1,13 +1,14 @@
-/*  visam puslapiui naudojamos spalvos ir sriftuks */
+/* Visam puslapiui naudojamos spalvos ir šriftas */
 :root {
   --bg: #000;
   --panel: #070b09;
   --line: #123524;
+  --field: #4a8868; /* laukų, klavišų ir plytelių rėmeliai */
   --green: #2bff88;
   --green-dim: #78a98d;
   --red: #ff2a44;
   --text: #b9ccc2;
-  --muted: #5d7a6b;
+  --muted: #7f9f8f;
   --mono: Consolas, "Courier New", monospace;
   --yellow: #ffd23f;
 }
@@ -21,7 +22,7 @@
   display: none !important;
 }
 
-/*Pagrindinis puslapio isdestymas*/
+/* Pagrindinis puslapio išdėstymas */
 body {
   display: flex;
   flex-direction: column;
@@ -33,7 +34,7 @@ body {
   line-height: 1.5;
 }
 
-/*subtilus retro efektas */
+/* Subtilus retro efektas */
 body::before {
   position: fixed;
   z-index: 100;
@@ -47,7 +48,7 @@ body::before {
   pointer-events: none;
 }
 
-/* antraštėje*/
+/* Antraštė */
 header {
   display: flex;
   align-items: center;
@@ -57,7 +58,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 
-/*Logo*/
+/* Logotipas */
 .logo {
   color: var(--green);
   font-size: 22px;
@@ -72,9 +73,23 @@ header {
   filter: invert(1);
 }
 
-/*navigacijos nuorodos vienodas stilius */
+/* Vienodas navigacijos nuorodų stilius */
+nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.menu-btn {
+  display: none;
+}
+
 nav a {
-  margin-left: 22px;
+  display: inline-block;
+  padding: 3px 0;
   color: var(--muted);
   font-size: 14px;
   letter-spacing: 0.1em;
@@ -82,23 +97,24 @@ nav a {
   text-transform: uppercase;
 }
 
-/* # uzdejus ant navigacijos efektas */
-nav a:hover {
+/* Užvestos ir atidaryto puslapio nuorodos */
+nav a:hover,
+nav a[aria-current="page"] {
   color: var(--green);
 }
 
-a:not(.button):hover::before,
-a:not(.button):focus-visible::before {
-  content: "> ";
+a:not(.button, .logo):hover::before,
+a:not(.button, .logo):focus-visible::before {
+  content: "> " / "";
 }
 
-a:not(.button):hover::after,
-a:not(.button):focus-visible::after {
-  content: " <";
+a:not(.button, .logo):hover::after,
+a:not(.button, .logo):focus-visible::after {
+  content: " <" / "";
 }
 
-a:not(.button)::before,
-a:not(.button)::after {
+a:not(.button, .logo)::before,
+a:not(.button, .logo)::after {
   color: var(--green);
 }
 
@@ -125,10 +141,45 @@ main > p {
 
 main > p::before {
   color: var(--green);
-  content: "> ";
+  content: "> " / "";
 }
 
-/* Mygtuko3D  */
+main > p:empty::before {
+  content: none;
+}
+
+main:focus {
+  outline: none; /* fokusuojama tik peršokant prie turinio */
+}
+
+/* Matoma tik ekrano skaitytuvams */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Matoma tik gavusi fokusą */
+.skip-link {
+  position: absolute;
+  z-index: 60;
+  top: -60px;
+  left: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--green);
+  background: var(--bg);
+  color: var(--green);
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+/* Mygtukas su 3D šešėliu */
 .button {
   display: inline-block;
   margin-top: 28px;
@@ -161,9 +212,12 @@ main > p::before {
   opacity: 0.5;
 }
 
-/* Klaviatos sinaniganai */
+/* Naudojantis klaviatūra matomas fokusas */
 a:focus-visible,
-button:focus-visible {
+button:focus-visible,
+input:focus-visible,
+input[type="date"]:focus-within,
+select:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px;
 }
@@ -181,7 +235,7 @@ footer p {
   margin: 0;
 }
 
-/* prisijungimo ir registracijos formai suteikiamas tamsus skydelio stilius. */
+/* Prisijungimo ir registracijos formos skydelis */
 .login-form {
   max-width: 400px;
   margin: 32px auto 0;
@@ -192,7 +246,7 @@ footer p {
   text-align: left;
 }
 
-/* formu etiketes rodomos kaip zalios terminalo komandos */
+/* Formų etiketės rodomos kaip žalios terminalo komandos */
 .login-form label {
   display: block;
   margin-bottom: 6px;
@@ -202,18 +256,18 @@ footer p {
   text-transform: uppercase;
 }
 
-/* prie formos etikeciu pridedamas raudonas terminalo simbolis */
+/* Raudonas terminalo simbolis prie etikečių */
 .login-form label::before {
   color: var(--red);
-  content: "> ";
+  content: "> " / "";
 }
 
-/* ivesties laukams */
+/* Įvesties laukai */
 .login-form input {
   width: 100%;
   margin-bottom: 20px;
   padding: 11px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field);
   border-radius: 0;
   background: rgba(0, 0, 0, 0.6);
   caret-color: var(--green);
@@ -222,12 +276,10 @@ footer p {
   font-size: 15px;
 }
 
-/* focus = zalias*/
+/* Fokusuotas laukas žalias */
 .login-form input:focus {
   border-color: var(--green);
-  outline: none;
 }
-
 
 .login-form input:-webkit-autofill {
   -webkit-text-fill-color: var(--green);
@@ -248,10 +300,44 @@ footer p {
   text-align: center;
 }
 
+/* Nuolatinė užuomina po lauku */
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.login-form .hint {
+  margin: -14px 0 18px;
+}
+
+/* Klaida pakeičia užuominą */
+.field-error + .hint {
+  display: none;
+}
+
+/* Klaida prie konkretaus lauko */
+.field-error {
+  display: block;
+  color: var(--red);
+  font-size: 12px;
+}
+
+.login-form .field-error {
+  margin: -14px 0 18px;
+}
+
+:is(.login-form, .admin) [aria-invalid="true"] {
+  border-color: var(--red);
+}
+
 .form-message.ok {
   color: var(--green);
 }
 
+#filter-message:empty,
+#users-message:empty,
 #words-message:empty {
   display: none;
 }
@@ -264,7 +350,8 @@ footer p {
 }
 
 .link {
-  padding: 0;
+  display: inline-block;
+  padding: 4px 0;
   border: 0;
   background: none;
   color: var(--green);
@@ -277,7 +364,7 @@ footer p {
   color: var(--red);
 }
 
-/* ant registracijos nuorodos ir prisijungimo butu raudoni */
+/* Registracijos ir prisijungimo nuorodų simboliai raudoni */
 .link:hover::before,
 .link:hover::after,
 .link:focus-visible::before,
@@ -285,14 +372,55 @@ footer p {
   color: var(--red);
 }
 
-/* mazu ekranu dalykai */
+/* Maži ekranai */
 @media (max-width: 600px) {
   header {
-    padding: 12px 16px;
+    position: relative;
+    padding: 8px 16px;
+  }
+
+  .logo img {
+    width: 144px;
+    height: 48px;
+  }
+
+  .menu-btn {
+    display: block;
+    padding: 10px 16px;
+    border: 1px solid var(--field);
+    background: var(--panel);
+    color: var(--green);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  nav ul {
+    position: absolute;
+    z-index: 40;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+    padding: 8px 16px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .menu-btn[aria-expanded="false"] + ul {
+    display: none;
   }
 
   nav a {
-    margin-left: 12px;
+    padding: 10px 0;
+  }
+
+  .login-form input {
+    font-size: 16px; /* mažesnį tekstą iOS priartina */
   }
 
   main {
@@ -300,11 +428,11 @@ footer p {
   }
 
   h1 {
-    font-size: 36px;
+    font-size: min(36px, 10vw);
   }
 }
 
-/* Admin-style leaderboard table */
+/* Lentelių puslapiai: administravimas, lyderiai, žaidimai, apie mus */
 .admin {
   padding: 40px 20px 56px;
 }
@@ -363,7 +491,7 @@ footer p {
   font-variant-numeric: tabular-nums;
 }
 
-/*  žaidimo puslapio stilius */
+/* Žaidimo puslapis */
 
 .game {
   padding: 32px 16px 56px;
@@ -373,9 +501,10 @@ footer p {
   font-size: 40px;
 }
 
-/* Lenta  */
+/* Lenta */
 
 .board {
+  --cols: 5; /* game.js pakeičia pagal žodžio ilgį */
   display: grid;
   grid-template-columns: repeat(var(--cols), 52px);
   justify-content: center;
@@ -383,7 +512,7 @@ footer p {
   margin: 24px 0 8px;
 }
 
-/* eilutės wrapperis nedalyvauja grid'e - plytelės tiesiai .board tinklelyje */
+/* Eilutės elementas tinklelyje nedalyvauja - plytelės tiesiai .board tinklelyje */
 .board-row {
   display: contents;
 }
@@ -393,7 +522,7 @@ footer p {
   align-items: center;
   justify-content: center;
   height: 52px;
-  border: 2px solid var(--line);
+  border: 2px solid var(--field);
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   font-size: 28px;
@@ -401,7 +530,7 @@ footer p {
   text-transform: uppercase;
 }
 
-/* plytelė su raide */
+/* Plytelė su raide */
 .tile:not(:empty) {
   border-color: var(--green-dim);
 }
@@ -432,14 +561,15 @@ footer p {
 /* Klaviatūra */
 
 .keyboard {
-  --key: min(50px, calc((100vw - 86px) / 10));
+  --gap: 6px;
+  --key: min(50px, calc((100vw - 32px - 9 * var(--gap)) / 10));
   margin: 28px 0 0;
 }
 
 .key-row {
   display: flex;
   justify-content: center;
-  gap: 6px;
+  gap: var(--gap);
   margin-bottom: 8px;
 }
 
@@ -447,7 +577,7 @@ footer p {
   width: var(--key);
   height: 50px;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field);
   background: #0d1511;
   color: var(--text);
   cursor: pointer;
@@ -455,6 +585,7 @@ footer p {
   font-size: 16px;
   font-weight: 700;
   text-transform: uppercase;
+  touch-action: manipulation; /* dvigubas bakstelėjimas nedidina puslapio */
 }
 
 .key:hover {
@@ -464,7 +595,7 @@ footer p {
 /* Enter ir ⌫ platesni */
 .key[data-key="Enter"],
 .key[data-key="Backspace"] {
-  width: calc(var(--key) * 1.5 + 6px);
+  width: calc(var(--key) * 1.5 + var(--gap) / 2);
   font-size: 12px;
 }
 
@@ -473,17 +604,42 @@ footer p {
 }
 
 @media (max-width: 600px) {
-  .game h1 {
-    font-size: 32px;
+  .game {
+    padding: 8px 12px 24px;
   }
 
+  .game h1 {
+    margin-bottom: 4px;
+    font-size: 26px;
+  }
+
+  .game > p {
+    margin: 4px 0;
+    font-size: 12px;
+  }
+
+  /* 390px - visa, kas telefone be lentos turi tilpti ekrano aukštyje:
+     antraštė, pavadinimas, pranešimas ir klaviatūra */
   .board {
-    grid-template-columns: repeat(var(--cols), 44px);
+    --tile: clamp(26px, calc((100dvh - 390px) / 6), 48px);
+    grid-template-columns: repeat(var(--cols), var(--tile));
+    gap: 4px;
+    margin: 8px 0;
   }
 
   .tile {
-    height: 44px;
-    font-size: 22px;
+    height: var(--tile);
+    font-size: calc(var(--tile) / 2);
+  }
+
+  .keyboard {
+    --gap: 3px;
+    --key: min(50px, calc((100vw - 24px - 9 * var(--gap)) / 10));
+    margin-top: 8px;
+  }
+
+  .key-row {
+    margin-bottom: 5px;
   }
 
   .key {
@@ -491,7 +647,6 @@ footer p {
     font-size: 14px;
   }
 }
-
 
 .credits-grid {
   display: grid;
@@ -614,16 +769,203 @@ footer p {
   }
 }
 
+/* Ilgi vartotojų vardai laužomi, datos ir skaičiai - ne */
+.admin td .link,
+.leaderboard td:nth-child(2),
+#game-info td {
+  overflow-wrap: anywhere;
+}
 
-.leaderboard tbody tr:first-child td {
+/* Siaurame ekrane lentelės eilutė - kortelė (žr. tables.js). screen: spausdinant lieka lentelė */
+@media screen and (max-width: 800px) {
+  .admin .cards,
+  .admin .cards tbody,
+  .admin .cards tbody tr {
+    display: block;
+  }
+
+  .admin .cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .admin .cards tbody tr {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--field);
+  }
+
+  .admin .cards tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .admin .cards td {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    padding: 5px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .admin .cards td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    color: var(--green-dim);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .admin .cards td.actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .admin .cards td.actions::before {
+    content: none;
+  }
+
+  .admin .cards td > * {
+    justify-self: start;
+    max-width: 100%;
+  }
+}
+
+/* Paaiškinimas po lentele ar skaičiumi */
+main > .note {
+  max-width: 900px;
+  margin: 16px auto 0;
+}
+
+.section-title {
+  margin: 56px 0 0;
+  color: var(--green);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Didelio kontrasto tema (nav.js, slapukas "theme") */
+:root[data-theme="contrast"] {
+  --line: #3f9a6b;
+  --field: #6fc79a;
+  --green-dim: #b5dcc6;
+  --muted: #b9ccc2;
+  --text: #fff;
+}
+
+:root[data-theme="contrast"] body::before {
+  display: none;
+}
+
+/* oranžinė ir mėlyna vietoj žalios ir geltonos - skiria ir daltonikai */
+:root[data-theme="contrast"] :is(.board, .keyboard) {
+  --green: #ff9d2e;
+  --yellow: #58b4ff;
+}
+
+footer .link[aria-pressed="true"]::before {
+  content: "✓ " / "";
+}
+
+/* Trumpas pranešimas apačioje kairėje; netrukdo spausti po juo esančių mygtukų */
+.toast {
+  position: fixed;
+  z-index: 50;
+  bottom: 24px;
+  left: 24px;
+  max-width: calc(100vw - 48px);
+  margin: 0;
+  padding: 14px 20px;
+  border: 1px solid var(--red);
+  background: var(--panel);
+  box-shadow: 5px 5px 0 var(--line);
+  color: var(--red);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+.toast.ok {
+  border-color: var(--green);
+  box-shadow: 5px 5px 0 var(--red);
   color: var(--green);
 }
 
-.leaderboard tbody td:first-child {
-  color: var(--green-dim);
+.toast::before {
+  content: "> " / "";
 }
 
-.leaderboard tbody td:nth-child(n + 3) {
-  font-variant-numeric: tabular-nums;
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.2s ease-out;
+  }
+
+  @keyframes toast-in {
+    from {
+      transform: translateX(-24px);
+      opacity: 0;
+    }
+  }
 }
- 
+
+/* Spausdinimas: juodas tekstas baltame lape, be navigacijos ir mygtukų */
+@media print {
+  body {
+    display: block;
+    min-height: 0;
+    background: none;
+  }
+
+  body::before,
+  main > p::before,
+  .toast,
+  .skip-link,
+  header,
+  button,
+  .button {
+    display: none !important;
+  }
+
+  body *,
+  .leaderboard tbody td {
+    background: none !important;
+    border-color: #999 !important;
+    color: #000 !important;
+    text-shadow: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  .admin .table-wrap {
+    max-width: none;
+    overflow: visible;
+    border: 0;
+  }
+
+  /* kitaip dešinysis rėmelis lieka už lapo krašto */
+  .admin table {
+    width: calc(100% - 2px);
+  }
+
+  .admin th,
+  .admin td {
+    padding: 3px 8px;
+    border: 1px solid #999 !important;
+    font-size: 12px;
+  }
+
+  .admin thead {
+    display: table-header-group;
+  }
+
+  .admin tr {
+    break-inside: avoid;
+  }
+}
