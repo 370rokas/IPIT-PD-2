@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -27,6 +28,17 @@ var ErrUsernameTaken = errors.New("username taken")
 var ErrInvalidLogin = errors.New("invalid login")
 
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("dummy"), bcrypt.DefaultCost)
+
+// SQL išraiška vardui palyginti neatsižvelgiant į raidžių dydį: lower() keičia tik a-z
+// (tokia pati kaip users_username_key indekse schema.sql)
+func nameKey(expr string) string {
+	key := "lower(" + expr + ")"
+	lower := []rune("ąčęėįšųūž")
+	for i, upper := range []rune("ĄČĘĖĮŠŲŪŽ") {
+		key = fmt.Sprintf("replace(%s, '%c', '%c')", key, upper, lower[i])
+	}
+	return key
+}
 
 // Paverčia SQLite laiko žymą į time.Time
 func parseSQLTimestamp(s string) (time.Time, error) {
@@ -77,7 +89,7 @@ func (db *DB) CheckPassword(ctx context.Context, username string, password strin
 	)
 
 	err := db.db.QueryRowContext(ctx,
-		"SELECT password_hash, id, username, created_at, role FROM users WHERE username = ?",
+		"SELECT password_hash, id, username, created_at, role FROM users WHERE "+nameKey("username")+" = "+nameKey("?"),
 		strings.TrimSpace(username),
 	).Scan(&pwHash, &u.ID, &u.Name, &created, &u.Role)
 

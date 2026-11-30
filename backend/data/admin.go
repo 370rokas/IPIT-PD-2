@@ -93,12 +93,11 @@ func filterTime(t time.Time) string {
 }
 
 // Filtrą atitinkantys vartotojai su laimėtų žaidimų skaičiumi
-// ponytail: SQLite lower() keičia tik ASCII, tad "ž" neranda "Ž" vartotojų varduose
 func (db *DB) ListUsers(ctx context.Context, f UserFilter) ([]AdminUser, error) {
 	rows, err := db.db.QueryContext(ctx, `
 		SELECT u.id, u.username, u.role, u.created_at, COUNT(g.id)
 		FROM users u LEFT JOIN games g ON g.user_id = u.id AND g.status = 'won'
-		WHERE instr(lower(u.username), lower(?1)) > 0
+		WHERE instr(`+nameKey("u.username")+`, `+nameKey("?1")+`) > 0
 		  AND (?2 = '' OR u.role = ?2)
 		  AND (?3 = '' OR u.created_at >= ?3)
 		  AND (?4 = '' OR u.created_at < ?4)

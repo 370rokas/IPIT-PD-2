@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
-    -- NOCASE: 'Jonas' ir 'jonas' yra tas pats vartotojas (galioja tik a-z raidėms)
+    -- NOCASE: 'Jonas' ir 'jonas' yra tas pats vartotojas (tik a-z; ą-ž žr. users_username_key)
     username TEXT NOT NULL COLLATE NOCASE UNIQUE CONSTRAINT username_length CHECK (
         length(trim(username)) >= 3
         AND length(username) <= 32
@@ -9,6 +9,12 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'admin')),
     created_at TEXT NOT NULL DEFAULT (datetime('now')) CHECK (created_at IS datetime(created_at))
 ) STRICT;
+
+-- NOCASE ir lower() keičia tik a-z, todėl lietuviškos raidės keičiamos atskirai:
+-- 'Žygis' ir 'žygis' yra tas pats vartotojas. Išraiška tokia pati kaip nameKey faile users.go.
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_key ON users(
+    replace(replace(replace(replace(replace(replace(replace(replace(replace(lower(username), 'Ą', 'ą'), 'Č', 'č'), 'Ę', 'ę'), 'Ė', 'ė'), 'Į', 'į'), 'Š', 'š'), 'Ų', 'ų'), 'Ū', 'ū'), 'Ž', 'ž')
+);
 
 CREATE TABLE IF NOT EXISTS words (
     id INTEGER PRIMARY KEY,
