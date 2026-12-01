@@ -871,10 +871,10 @@ main > .note {
   display: none;
 }
 
-/* oranžinė ir mėlyna vietoj žalios ir geltonos - skiria ir daltonikai */
+/* balta ir raudona vietoj žalios ir geltonos - skiria ir daltonikai */
 :root[data-theme="contrast"] :is(.board, .keyboard) {
-  --green: #ff9d2e;
-  --yellow: #58b4ff;
+  --green: #f2f2f2;
+  --yellow: #e85d5d;
 }
 
 footer .link[aria-pressed="true"]::before {
