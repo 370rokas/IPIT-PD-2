@@ -599,6 +599,15 @@ footer p {
   font-size: 12px;
 }
 
+.definition {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+.definition:empty {
+  display: none;
+}
+
 #new-game {
   margin-top: 8px;
 }

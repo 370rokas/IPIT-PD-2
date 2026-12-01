@@ -58,6 +58,14 @@
   text-align: left;
 }
 
+.admin-form label.wide {
+  flex-grow: 3;
+}
+
+#words input {
+  width: 100%;
+}
+
 .admin-form label input {
   flex: none;
   width: 100%;

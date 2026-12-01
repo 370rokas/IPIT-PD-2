@@ -3,6 +3,7 @@ package data
 import (
 	"database/sql"
 	_ "embed"
+	"encoding/csv"
 	"fmt"
 	"strings"
 
@@ -41,15 +42,27 @@ func Open(path string) (*DB, error) {
 	return &DB{db: db}, nil
 }
 
-//go:embed wordlist.txt
-var wordlistTxt string
+//go:embed wordlist.csv
+var wordlistCSV string
 
-// Užpildo words lentelę iš wordlist.txt, jei ji tuščia
-// (kad admino ištrinti žodžiai neatsirastų po perkrovimo)
+// Užpildo words lentelę iš wordlist.csv, jei ji tuščia (kad admino ištrinti
+// žodžiai neatsirastų po perkrovimo). Senos DB žodžiams vieną kartą prideda
+// paaiškinimus; kai jų jau yra, admino pakeitimai nebeliečiami.
 func seedWords(db *sql.DB) error {
-	var n int
-	if err := db.QueryRow("SELECT COUNT(*) FROM words").Scan(&n); err != nil || n > 0 {
+	var n, defined int
+	if err := db.QueryRow(
+		"SELECT COUNT(*), COUNT(nullif(definition, '')) FROM words",
+	).Scan(&n, &defined); err != nil || defined > 0 {
 		return err
+	}
+	rows, err := csv.NewReader(strings.NewReader(wordlistCSV)).ReadAll()
+	if err != nil {
+		return fmt.Errorf("wordlist.csv: %w", err)
+	}
+
+	query := "INSERT INTO words (word, definition) VALUES (?1, ?2) ON CONFLICT (word) DO NOTHING"
+	if n > 0 {
+		query = "UPDATE words SET definition = ?2 WHERE word = ?1"
 	}
 
 	tx, err := db.Begin()
@@ -58,9 +71,9 @@ func seedWords(db *sql.DB) error {
 	}
 	defer tx.Rollback()
 
-	for _, w := range strings.Fields(wordlistTxt) {
-		if _, err := tx.Exec("INSERT INTO words (word) VALUES (?) ON CONFLICT (word) DO NOTHING", strings.ToLower(w)); err != nil {
-			return fmt.Errorf("wordlist.txt žodis %q: %w", w, err)
+	for _, r := range rows[1:] { // pirma eilutė - antraštė
+		if _, err := tx.Exec(query, r[0], r[1]); err != nil {
+			return fmt.Errorf("wordlist.csv žodis %q: %w", r[0], err)
 		}
 	}
 	return tx.Commit()

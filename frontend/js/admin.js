@@ -213,6 +213,7 @@ if (wordsTable) {
         row.dataset.id = word.id;
         cell(row, word.id);
         cell(row, word.word);
+        cell(row, word.definition);
         cell(row, word.times_solved);
         const actions = cell(row, "");
         actions.className = "actions";
@@ -229,7 +230,10 @@ if (wordsTable) {
   document.getElementById("new-word-form").addEventListener("submit", once(async (event) => {
     try {
       // Validacija vyksta serveryje (api/admin.go bindWord)
-      const { word } = await api("POST", "/words", { word: event.target.elements.word.value });
+      const { word } = await api("POST", "/words", {
+        word: event.target.elements.word.value,
+        definition: event.target.elements.definition.value,
+      });
       event.target.reset();
       showFieldErrors(event.target);
       await renderWords(`Žodis „${word.word}“ pridėtas.`);
@@ -255,8 +259,14 @@ if (wordsTable) {
       input.maxLength = 5;
       input.pattern = "[A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]{5}";
       input.setAttribute("aria-label", "Žodis: " + word);
+      const definition = document.createElement("input");
+      definition.value = row.cells[2].textContent;
+      definition.name = "definition";
+      definition.maxLength = 200;
+      definition.setAttribute("aria-label", "Paaiškinimas: " + word);
       row.cells[1].replaceChildren(input);
-      row.cells[3].replaceChildren(action("Išsaugoti", "save-word", word), action("Atšaukti", "cancel-word", word));
+      row.cells[2].replaceChildren(definition);
+      row.cells[4].replaceChildren(action("Išsaugoti", "save-word", word), action("Atšaukti", "cancel-word", word));
       input.focus();
       return;
     }
@@ -268,7 +278,10 @@ if (wordsTable) {
         await api("DELETE", "/words/" + id);
         await renderWords(`Žodis „${row.cells[1].textContent}“ ištrintas.`);
       } else if (button.dataset.action === "save-word") {
-        await api("PATCH", "/words/" + id, { word: row.cells[1].querySelector("input").value });
+        await api("PATCH", "/words/" + id, {
+          word: row.querySelector("[name=word]").value,
+          definition: row.querySelector("[name=definition]").value,
+        });
         await renderWords("Žodis pakeistas.");
       }
     } catch (error) {

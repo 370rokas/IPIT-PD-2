@@ -18,6 +18,7 @@ type AdminUser struct {
 type AdminWord struct {
 	ID          int64  `json:"id"`
 	Word        string `json:"word"`
+	Definition  string `json:"definition"` // gali būti tuščias
 	TimesSolved int    `json:"times_solved"`
 }
 
@@ -150,7 +151,7 @@ func (db *DB) DeleteUser(ctx context.Context, id int64) error {
 // Filtrą atitinkantys žodžiai su tuo, kiek kartų jie buvo atspėti
 func (db *DB) ListWords(ctx context.Context, f WordFilter) ([]AdminWord, error) {
 	rows, err := db.db.QueryContext(ctx, `
-		SELECT w.id, w.word, COUNT(g.id)
+		SELECT w.id, w.word, w.definition, COUNT(g.id)
 		FROM words w LEFT JOIN games g ON g.word_id = w.id AND g.status = 'won'
 		WHERE instr(w.word, ?1) > 0
 		GROUP BY w.id
@@ -166,7 +167,7 @@ func (db *DB) ListWords(ctx context.Context, f WordFilter) ([]AdminWord, error) 
 	words := []AdminWord{}
 	for rows.Next() {
 		var w AdminWord
-		if err := rows.Scan(&w.ID, &w.Word, &w.TimesSolved); err != nil {
+		if err := rows.Scan(&w.ID, &w.Word, &w.Definition, &w.TimesSolved); err != nil {
 			return nil, err
 		}
 		words = append(words, w)
@@ -188,15 +189,19 @@ func wordError(err error) error {
 	return err
 }
 
-func (db *DB) AddWord(ctx context.Context, word string) (AdminWord, error) {
-	w := AdminWord{Word: word}
-	err := db.db.QueryRowContext(ctx, "INSERT INTO words (word) VALUES (?) RETURNING id", word).Scan(&w.ID)
+func (db *DB) AddWord(ctx context.Context, word, definition string) (AdminWord, error) {
+	w := AdminWord{Word: word, Definition: definition}
+	err := db.db.QueryRowContext(ctx,
+		"INSERT INTO words (word, definition) VALUES (?, ?) RETURNING id", word, definition,
+	).Scan(&w.ID)
 	return w, wordError(err)
 }
 
-// Panaudoto žodžio keisti negalima (words_in_use trigeris)
-func (db *DB) UpdateWord(ctx context.Context, id int64, word string) error {
-	return wordError(affected(db.db.ExecContext(ctx, "UPDATE words SET word = ? WHERE id = ?", word, id)))
+// Panaudoto žodžio keisti negalima (words_in_use trigeris), tik jo paaiškinimą
+func (db *DB) UpdateWord(ctx context.Context, id int64, word, definition string) error {
+	return wordError(affected(db.db.ExecContext(ctx,
+		"UPDATE words SET word = ?, definition = ? WHERE id = ?", word, definition, id,
+	)))
 }
 
 // Žaisto ar spėto žodžio ištrinti negalima (games.word_id ir guesses.word_id FK)

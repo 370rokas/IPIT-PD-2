@@ -36,16 +36,21 @@ func (h *Handler) StartGame(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	resp := gin.H{
 		"success":      true,
 		"game_id":      game.ID,
 		"word_length":  utf8.RuneCountInString(game.Word),
 		"max_attempts": data.MaxAttempts,
 		"guesses":      guesses,
-	})
+	}
+	if len(guesses) == data.MaxAttempts-1 {
+		resp["definition"] = game.Definition
+	}
+	c.JSON(http.StatusOK, resp)
 }
 
-// Spėjimas aktyviame žaidime. Žodis grąžinamas tik pasibaigus žaidimui.
+// Spėjimas aktyviame žaidime. Žodis grąžinamas tik pasibaigus žaidimui,
+// o paaiškinimas - ir prieš paskutinį spėjimą.
 func (h *Handler) SubmitGuess(c *gin.Context) {
 	u, ok := h.currentUser(c)
 	if !ok {
@@ -73,6 +78,9 @@ func (h *Handler) SubmitGuess(c *gin.Context) {
 	resp := gin.H{"success": true, "guess": guess, "status": status}
 	if status != "in_progress" {
 		resp["word"] = game.Word
+	}
+	if status != "in_progress" || guess.AttemptNo == data.MaxAttempts-1 {
+		resp["definition"] = game.Definition
 	}
 	c.JSON(http.StatusOK, resp)
 }

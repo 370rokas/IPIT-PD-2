@@ -16,6 +16,9 @@
       <label>Naujas žodis (lygiai 5 lietuviškos raidės)
         <input type="text" id="new-word" name="word" minlength="5" maxlength="5" pattern="[A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]{5}" required>
       </label>
+      <label class="wide">Paaiškinimas (nebūtinas, be paties žodžio)
+        <input type="text" name="definition" maxlength="200">
+      </label>
       <button type="submit" class="button">Pridėti</button>
     </form>
 
@@ -39,6 +42,7 @@
           <tr>
             <th>ID</th>
             <th>Žodis</th>
+            <th>Paaiškinimas</th>
             <th>Išspręsta kartų</th>
             <th class="actions">Veiksmai</th>
           </tr>

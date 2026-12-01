@@ -2,6 +2,7 @@ const board = document.getElementById("board");
 const keyboard = document.getElementById("keyboard");
 const intro = document.getElementById("intro");
 const statusEl = document.getElementById("status");
+const definitionEl = document.getElementById("definition");
 const announce = document.getElementById("announce");
 const newGameBtn = document.getElementById("new-game");
 
@@ -64,6 +65,11 @@ newGameBtn.addEventListener("click", startGame);
 function setStatus(msg, ok = false) {
   statusEl.textContent = msg;
   statusEl.className = "form-message" + (ok ? " ok" : "");
+}
+
+// Paaiškinimą serveris atsiunčia tik prieš paskutinį spėjimą ir žaidimui pasibaigus
+function setDefinition(text) {
+  definitionEl.textContent = text ? "Paaiškinimas: " + text : "";
 }
 
 async function api(path, body) {
@@ -148,6 +154,7 @@ async function startGame() {
     announce.textContent = "";
     buildBoard(data.max_attempts, wordLength);
     data.guesses.forEach((g) => paint(row++, g));
+    setDefinition(data.definition);
     intro.textContent = `Atspėk ${wordLength} raidžių žodį per ${data.max_attempts} bandymų.`;
   } catch {
     setStatus("Serveris nepasiekiamas.");
@@ -176,6 +183,7 @@ async function submit() {
       `${row} bandymas: ` + [...data.guess.guess].map((ch, i) => resultText(ch, data.guess.result[i])).join(", ");
     current = "";
     setStatus("");
+    setDefinition(data.definition);
 
     if (data.status !== "in_progress") {
       over = true;

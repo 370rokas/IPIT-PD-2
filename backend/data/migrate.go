@@ -8,7 +8,7 @@ import (
 	"os"
 )
 
-const schemaVersion = 1
+const schemaVersion = 2
 
 // Senos (versija 0) lentelės pervadinamos, o jų duomenys perkeliami į naujas
 const renameV0 = `
@@ -41,6 +41,9 @@ DROP TABLE old_games;
 DROP TABLE old_words;
 DROP TABLE old_users;`
 
+// 1 -> 2: žodžių paaiškinimai (užpildo seedWords)
+const addDefinitionV1 = `ALTER TABLE words ADD COLUMN definition TEXT NOT NULL DEFAULT ''`
+
 // Sukuria schemą arba perkelia seną DB į naują. Viskas vienoje transakcijoje:
 // jei seni duomenys netenkina apribojimų, DB lieka nepakeista.
 func migrate(db *sql.DB, path string) error {
@@ -54,7 +57,7 @@ func migrate(db *sql.DB, path string) error {
 	).Scan(&old); err != nil {
 		return err
 	}
-	old = old && version < schemaVersion
+	old = old && version == 0
 
 	if old {
 		backup := path + ".v0.bak"
@@ -74,6 +77,8 @@ func migrate(db *sql.DB, path string) error {
 	steps := []string{schemaSQL}
 	if old {
 		steps = []string{renameV0, schemaSQL, copyV0}
+	} else if version == 1 {
+		steps = []string{addDefinitionV1, schemaSQL}
 	}
 	for _, s := range append(steps, fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)) {
 		if _, err := tx.Exec(s); err != nil {

@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS words (
     word TEXT NOT NULL UNIQUE CHECK (
         length(word) = 5
         AND word NOT GLOB '*[^a-ząčęėįšųūž]*'
-    )
+    ),
+    definition TEXT NOT NULL DEFAULT '' -- '' - paaiškinimo nėra (adminas jo neįrašė)
 ) STRICT;
 
 -- Sąmoninga denormalizacija: status ir finished_at galima išvesti iš guesses, bet

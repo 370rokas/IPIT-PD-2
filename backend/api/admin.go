@@ -7,6 +7,7 @@ import (
 	"pd2/backend/data"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 )
@@ -25,7 +26,8 @@ type passwordRequest struct {
 }
 
 type wordRequest struct {
-	Word string `json:"word"`
+	Word       string `json:"word"`
+	Definition string `json:"definition"` // neprivalomas
 }
 
 // Praleidžia tik administratorius ir registruoja jų pakeitimus
@@ -183,25 +185,29 @@ func (h *Handler) AdminListWords(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "words": words})
 }
 
-func bindWord(c *gin.Context) (string, bool) {
+func bindWord(c *gin.Context) (wordRequest, bool) {
 	var req wordRequest
 	if !bindJSON(c, &req) {
-		return "", false
+		return req, false
 	}
-	word := strings.ToLower(strings.TrimSpace(req.Word))
+	req.Word = strings.ToLower(strings.TrimSpace(req.Word))
+	req.Definition = strings.TrimSpace(req.Definition)
 	fields := fieldErrors{}
-	if !wordRe.MatchString(word) {
+	if !wordRe.MatchString(req.Word) {
 		fields["word"] = "Lygiai 5 raidės, be skaičių ir kitų ženklų."
 	}
-	return word, fields.ok(c)
+	if utf8.RuneCountInString(req.Definition) > 200 {
+		fields["definition"] = "Daugiausiai 200 simbolių."
+	}
+	return req, fields.ok(c)
 }
 
 func (h *Handler) AdminAddWord(c *gin.Context) {
-	word, ok := bindWord(c)
+	req, ok := bindWord(c)
 	if !ok {
 		return
 	}
-	w, err := h.db.AddWord(c.Request.Context(), word)
+	w, err := h.db.AddWord(c.Request.Context(), req.Word, req.Definition)
 	if err != nil {
 		respondError(c, err)
 		return
@@ -215,11 +221,11 @@ func (h *Handler) AdminUpdateWord(c *gin.Context) {
 	if !ok {
 		return
 	}
-	word, ok := bindWord(c)
+	req, ok := bindWord(c)
 	if !ok {
 		return
 	}
-	if err := h.db.UpdateWord(c.Request.Context(), id, word); err != nil {
+	if err := h.db.UpdateWord(c.Request.Context(), id, req.Word, req.Definition); err != nil {
 		respondError(c, err)
 		return
 	}

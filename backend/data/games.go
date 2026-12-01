@@ -12,8 +12,9 @@ import (
 const MaxAttempts = 6
 
 type Game struct {
-	ID   int64  `json:"id"`
-	Word string `json:"-"` // niekada nesiunčiam atsakymo klientui
+	ID         int64  `json:"id"`
+	Word       string `json:"-"` // niekada nesiunčiam atsakymo klientui
+	Definition string `json:"-"` // siunčiam tik paskutiniam spėjimui ir pabaigoje
 }
 
 type Guess struct {
@@ -56,12 +57,12 @@ var ErrInvalidGuess = errors.New("invalid guess")
 func (db *DB) ActiveGame(ctx context.Context, userID int64) (Game, error) {
 	var g Game
 	err := db.db.QueryRowContext(ctx, `
-		SELECT g.id, w.word
+		SELECT g.id, w.word, w.definition
 		FROM games g JOIN words w ON w.id = g.word_id
 		WHERE g.user_id = ? AND g.status = 'in_progress'
 		ORDER BY g.id DESC LIMIT 1`,
 		userID,
-	).Scan(&g.ID, &g.Word)
+	).Scan(&g.ID, &g.Word, &g.Definition)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return Game{}, ErrNoActiveGame
@@ -77,9 +78,10 @@ func (db *DB) NewGame(ctx context.Context, userID int64) (Game, error) {
 		SELECT ?, id FROM words
 		WHERE id NOT IN (SELECT word_id FROM games WHERE user_id = ?)
 		ORDER BY random() LIMIT 1
-		RETURNING id, (SELECT word FROM words WHERE id = word_id)`,
+		RETURNING id, (SELECT word FROM words WHERE id = word_id),
+			(SELECT definition FROM words WHERE id = word_id)`,
 		userID, userID,
-	).Scan(&g.ID, &g.Word)
+	).Scan(&g.ID, &g.Word, &g.Definition)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return Game{}, ErrNoWordsLeft
