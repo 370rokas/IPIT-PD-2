@@ -155,7 +155,7 @@ async function startGame() {
     buildBoard(data.max_attempts, wordLength);
     data.guesses.forEach((g) => paint(row++, g));
     setDefinition(data.definition);
-    intro.textContent = `Atspėk ${wordLength} raidžių žodį per ${data.max_attempts} bandymų.`;
+    intro.textContent = `Atspėk ${wordLength} raidžių žodį per ${data.max_attempts} bandymus.`;
   } catch {
     setStatus("Serveris nepasiekiamas.");
   } finally {
