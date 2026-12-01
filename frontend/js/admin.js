@@ -100,7 +100,10 @@ if (usersTable) {
         const password = action("Slaptažodis", "set-password", user.username);
         password.dataset.id = user.id;
         password.dataset.name = user.username;
-        actions.append(password, remove);
+        const rename = action("Pervadinti", "rename-user", user.username);
+        rename.dataset.id = user.id;
+        rename.dataset.name = user.username;
+        actions.append(rename, password, remove);
       });
       show(message, success || (users.length ? "" : "Vartotojų nerasta."), Boolean(success));
       showFieldErrors(filterForm);
@@ -154,6 +157,23 @@ if (usersTable) {
     }
   }));
 
+  const renameDialog = document.getElementById("rename-dialog");
+  const renameForm = document.getElementById("rename-form");
+  const renameError = document.getElementById("rename-message");
+  document.getElementById("cancel-rename").addEventListener("click", () => renameDialog.close());
+
+  renameForm.addEventListener("submit", once(async () => {
+    try {
+      const username = renameForm.elements.username.value.trim();
+      await api("PUT", "/users/" + renameForm.dataset.id + "/username", { username });
+      renameDialog.close();
+      await renderUsers(`Vartotojas „${renameForm.dataset.name}“ pervadintas į „${username}“.`);
+    } catch (error) {
+      renameError.textContent = error.message;
+      showFieldErrors(renameForm, error.fields);
+    }
+  }));
+
   // Rolės pakeitimas iškart išsaugomas; nepavykus lentelė perpiešiama su sena reikšme
   usersTable.addEventListener("change", async (event) => {
     const role = event.target.closest("select[data-id]");
@@ -180,6 +200,17 @@ if (usersTable) {
       pwForm.dataset.name = password.dataset.name;
       document.getElementById("password-title").textContent = "Naujas slaptažodis: " + password.dataset.name;
       pwDialog.showModal();
+      return;
+    }
+    const rename = event.target.closest("[data-action='rename-user']");
+    if (rename) {
+      renameForm.elements.username.value = rename.dataset.name;
+      renameError.textContent = "";
+      showFieldErrors(renameForm);
+      renameForm.dataset.id = rename.dataset.id;
+      renameForm.dataset.name = rename.dataset.name;
+      document.getElementById("rename-title").textContent = "Naujas vardas: " + rename.dataset.name;
+      renameDialog.showModal();
       return;
     }
     const remove = event.target.closest("[data-action='delete-user']");

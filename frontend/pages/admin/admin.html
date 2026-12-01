@@ -94,6 +94,24 @@
       </form>
     </dialog>
 
+    <dialog class="admin-dialog" id="rename-dialog" aria-labelledby="rename-title">
+      <form class="admin-dialog-form" id="rename-form">
+        <h2 id="rename-title">Naujas vardas</h2>
+
+        <label for="rename-username">Vartotojo vardas</label>
+        <input type="text" id="rename-username" name="username" autocomplete="off"
+               minlength="3" maxlength="32" pattern="[A-Za-z0-9ĄČĘĖĮŠŲŪŽąčęėįšųūž_.\-]+" title="Raidės, skaičiai, _ . -" required aria-describedby="rename-hint">
+        <p class="hint" id="rename-hint">3-32 simboliai: raidės, skaičiai, _ . -</p>
+
+        <p class="form-message" id="rename-message" role="alert"></p>
+
+        <div class="admin-dialog-actions">
+          <button type="button" class="row-btn" id="cancel-rename">Atšaukti</button>
+          <button type="submit" class="button">Išsaugoti</button>
+        </div>
+      </form>
+    </dialog>
+
   </main>
 
   {{include "/partials/footer.html"}}

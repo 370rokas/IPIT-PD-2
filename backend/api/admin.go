@@ -25,6 +25,10 @@ type passwordRequest struct {
 	Password string `json:"password"`
 }
 
+type usernameRequest struct {
+	Username string `json:"username"`
+}
+
 type wordRequest struct {
 	Word       string `json:"word"`
 	Definition string `json:"definition"` // neprivalomas
@@ -154,6 +158,44 @@ func (h *Handler) AdminSetPassword(c *gin.Context) {
 		return
 	}
 	if err := h.db.SetPassword(c.Request.Context(), id, hash); err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+// Sesijos paliekamos: jos susietos su vartotojo id, ne vardu
+func (h *Handler) AdminRenameUser(c *gin.Context) {
+	id, ok := paramID(c)
+	if !ok || !notSelf(c, id) {
+		return
+	}
+	var req usernameRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	fields := fieldErrors{}
+	fields.username(req.Username)
+	if !fields.ok(c) {
+		return
+	}
+	// 'admin' rezervuotas EnsureAdmin (žr. Register): juo pervadintą paskyrą perkrovus
+	// serverį perimtų ADMIN_PASSWORD, o pervadinus pačią 'admin' būtų sukurta dar viena
+	if strings.EqualFold(req.Username, "admin") {
+		respondError(c, data.ErrUsernameTaken)
+		return
+	}
+	old, err := h.db.Username(c.Request.Context(), id)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	if strings.EqualFold(old, "admin") {
+		fieldErrors{"username": "Paskyros „admin“ pervadinti negalima."}.ok(c)
+		return
+	}
+	if err := h.db.RenameUser(c.Request.Context(), id, req.Username); err != nil {
 		respondError(c, err)
 		return
 	}

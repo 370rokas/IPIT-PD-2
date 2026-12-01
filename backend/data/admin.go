@@ -143,6 +143,14 @@ func affected(res sql.Result, err error) error {
 	return nil
 }
 
+func (db *DB) RenameUser(ctx context.Context, id int64, username string) error {
+	err := affected(db.db.ExecContext(ctx, "UPDATE users SET username = ? WHERE id = ?", username, id))
+	if err != nil && strings.Contains(err.Error(), "UNIQUE constraint failed") {
+		return ErrUsernameTaken
+	}
+	return err
+}
+
 // Žaidimai ir spėjimai ištrinami kartu (ON DELETE CASCADE)
 func (db *DB) DeleteUser(ctx context.Context, id int64) error {
 	return affected(db.db.ExecContext(ctx, "DELETE FROM users WHERE id = ?", id))

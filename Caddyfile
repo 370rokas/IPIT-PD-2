@@ -1,3 +1,12 @@
+{
+	servers {
+		# Svetainė veikia už Cloudflare: tikrą lankytojo IP nurodo Cf-Connecting-Ip.
+		# Antrašte tikima tik iš vidinio Docker tinklo, kitaip IP galėtų pasirinkti pats lankytojas.
+		trusted_proxies static 172.16.0.0/12
+		client_ip_headers Cf-Connecting-Ip
+	}
+}
+
 :80 {
 	# Naršyklė vykdo tik savo svetainės kodą, puslapio negalima įdėti į svetimą
 	header {
@@ -9,7 +18,10 @@
 
 	# /api/auth/login -> backend:8080/auth/login
 	handle_path /api/* {
-		reverse_proxy backend:8080
+		reverse_proxy backend:8080 {
+			# Perrašoma visa: lankytojo atsiųsta reikšmė neturi pasiekti backend
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	handle {

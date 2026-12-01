@@ -51,6 +51,7 @@ func NewRouter(db *data.DB, cookieSecure bool) *gin.Engine {
 	admin.POST("/users", h.AdminCreateUser)
 	admin.PATCH("/users/:id", h.AdminSetRole)
 	admin.PUT("/users/:id/password", h.AdminSetPassword)
+	admin.PUT("/users/:id/username", h.AdminRenameUser)
 	admin.DELETE("/users/:id", h.AdminDeleteUser)
 	admin.GET("/words", h.AdminListWords)
 	admin.POST("/words", h.AdminAddWord)
