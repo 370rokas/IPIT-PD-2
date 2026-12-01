@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS words (
         length(word) = 5
         AND word NOT GLOB '*[^a-ząčęėįšųūž]*'
     ),
-    definition TEXT NOT NULL DEFAULT '' -- '' - paaiškinimo nėra (adminas jo neįrašė)
+    definition TEXT NOT NULL DEFAULT '', -- '' - paaiškinimo nėra (adminas jo neįrašė)
+    -- 1 - žodį galima spėti, bet jis niekada neduodamas kaip atsakymas (žr. guesses.txt)
+    guess_only INTEGER NOT NULL DEFAULT 0 CHECK (guess_only IN (0, 1))
 ) STRICT;
 
 -- Sąmoninga denormalizacija: status ir finished_at galima išvesti iš guesses, bet

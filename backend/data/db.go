@@ -45,6 +45,13 @@ func Open(path string) (*DB, error) {
 //go:embed wordlist.csv
 var wordlistCSV string
 
+//go:embed guesses.txt
+var guessesTXT string
+
+// Papildomi žodžiai, kuriuos galima tik spėti (daugiausia linksnių ir veiksmažodžių
+// formos). Į words įrašomi tik panaudoti, kad nereikėtų laikyti visų 23 tūkst.
+var guessWords = strings.Fields(guessesTXT)
+
 // Užpildo words lentelę iš wordlist.csv, jei ji tuščia (kad admino ištrinti
 // žodžiai neatsirastų po perkrovimo). Senos DB žodžiams vieną kartą prideda
 // paaiškinimus; kai jų jau yra, admino pakeitimai nebeliečiami.

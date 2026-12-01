@@ -156,12 +156,12 @@ func (db *DB) DeleteUser(ctx context.Context, id int64) error {
 	return affected(db.db.ExecContext(ctx, "DELETE FROM users WHERE id = ?", id))
 }
 
-// Filtrą atitinkantys žodžiai su tuo, kiek kartų jie buvo atspėti
+// Filtrą atitinkantys galimi atsakymai (be tik spėjamų žodžių) su tuo, kiek kartų jie buvo atspėti
 func (db *DB) ListWords(ctx context.Context, f WordFilter) ([]AdminWord, error) {
 	rows, err := db.db.QueryContext(ctx, `
 		SELECT w.id, w.word, w.definition, COUNT(g.id)
 		FROM words w LEFT JOIN games g ON g.word_id = w.id AND g.status = 'won'
-		WHERE instr(w.word, ?1) > 0
+		WHERE w.guess_only = 0 AND instr(w.word, ?1) > 0
 		GROUP BY w.id
 		HAVING ?2 = '' OR (?2 = 'yes') = (COUNT(g.id) > 0)
 		ORDER BY w.id`,
@@ -197,11 +197,17 @@ func wordError(err error) error {
 	return err
 }
 
+// Jau spėtas guess_only žodis paverčiamas galimu atsakymu
 func (db *DB) AddWord(ctx context.Context, word, definition string) (AdminWord, error) {
 	w := AdminWord{Word: word, Definition: definition}
 	err := db.db.QueryRowContext(ctx,
-		"INSERT INTO words (word, definition) VALUES (?, ?) RETURNING id", word, definition,
+		`INSERT INTO words (word, definition) VALUES (?, ?)
+		ON CONFLICT (word) DO UPDATE SET definition = excluded.definition, guess_only = 0 WHERE guess_only = 1
+		RETURNING id`, word, definition,
 	).Scan(&w.ID)
+	if errors.Is(err, sql.ErrNoRows) { // žodis jau yra ir nėra guess_only
+		return w, ErrWordTaken
+	}
 	return w, wordError(err)
 }
 

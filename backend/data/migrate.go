@@ -8,7 +8,7 @@ import (
 	"os"
 )
 
-const schemaVersion = 2
+const schemaVersion = 3
 
 // Senos (versija 0) lentelės pervadinamos, o jų duomenys perkeliami į naujas
 const renameV0 = `
@@ -44,6 +44,14 @@ DROP TABLE old_users;`
 // 1 -> 2: žodžių paaiškinimai (užpildo seedWords)
 const addDefinitionV1 = `ALTER TABLE words ADD COLUMN definition TEXT NOT NULL DEFAULT ''`
 
+// 2 -> 3: žodžiai, kuriuos galima tik spėti
+const addGuessOnlyV2 = `ALTER TABLE words ADD COLUMN guess_only INTEGER NOT NULL DEFAULT 0 CHECK (guess_only IN (0, 1))`
+
+// Iš pradinio sąrašo išmesti nešvankūs žodžiai. Netrinami, nes gali būti žaidimų
+// istorijoje, bet atsakymais nebeduodami. Vykdoma kartą: adminas gali juos grąžinti.
+const hideRudeV2 = `UPDATE words SET guess_only = 1 WHERE word IN (
+	'bobšė', 'bomžė', 'durnė', 'ėdūnė', 'gašlė', 'kekšė', 'myžti', 'negrė', 'papas', 'šikna', 'šikti', 'šūdas')`
+
 // Sukuria schemą arba perkelia seną DB į naują. Viskas vienoje transakcijoje:
 // jei seni duomenys netenkina apribojimų, DB lieka nepakeista.
 func migrate(db *sql.DB, path string) error {
@@ -78,7 +86,12 @@ func migrate(db *sql.DB, path string) error {
 	if old {
 		steps = []string{renameV0, schemaSQL, copyV0}
 	} else if version == 1 {
-		steps = []string{addDefinitionV1, schemaSQL}
+		steps = []string{addDefinitionV1, addGuessOnlyV2, schemaSQL}
+	} else if version == 2 {
+		steps = []string{addGuessOnlyV2, schemaSQL}
+	}
+	if version < 3 {
+		steps = append(steps, hideRudeV2)
 	}
 	for _, s := range append(steps, fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)) {
 		if _, err := tx.Exec(s); err != nil {

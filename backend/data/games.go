@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -76,7 +77,7 @@ func (db *DB) NewGame(ctx context.Context, userID int64) (Game, error) {
 	err := db.db.QueryRowContext(ctx, `
 		INSERT INTO games (user_id, word_id)
 		SELECT ?, id FROM words
-		WHERE id NOT IN (SELECT word_id FROM games WHERE user_id = ?)
+		WHERE guess_only = 0 AND id NOT IN (SELECT word_id FROM games WHERE user_id = ?)
 		ORDER BY random() LIMIT 1
 		RETURNING id, (SELECT word FROM words WHERE id = word_id),
 			(SELECT definition FROM words WHERE id = word_id)`,
@@ -214,6 +215,11 @@ func (db *DB) SubmitGuess(ctx context.Context, userID, gameID int64, guess strin
 	}
 	var guessID int64
 	err = tx.QueryRowContext(ctx, "SELECT id FROM words WHERE word = ?", guess).Scan(&guessID)
+	if errors.Is(err, sql.ErrNoRows) && slices.Contains(guessWords, guess) {
+		err = tx.QueryRowContext(ctx,
+			"INSERT INTO words (word, guess_only) VALUES (?, 1) RETURNING id", guess,
+		).Scan(&guessID)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return Guess{}, "", ErrInvalidGuess
 	}
